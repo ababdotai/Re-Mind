@@ -20,7 +20,7 @@ The script builds a native AppKit and WebKit app, packages its local web assets,
 ./scripts/test.sh
 ```
 
-The first command runs the Swift checks alone. The second includes those checks, builds an isolated QA app, runs it twice with synthetic SQLite records and verifies state across launches. The full suite needs a graphical macOS session and Python 3. The QA app intercepts requests to open Codex threads.
+The first command runs the Swift checks alone. The second includes those checks, builds an isolated QA app, checks preferences across two launches, then exercises all four opt-in reminders against a separate evening fixture. Both SQLite fixtures contain fictional conversations. The full suite needs a graphical macOS session and Python 3. The QA app intercepts requests to open Codex threads.
 
 For the browser checks, install Python Playwright and Chromium in your development environment. Set `MM_CHROMIUM` to an existing Chromium executable if needed.
 

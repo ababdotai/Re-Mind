@@ -40,8 +40,8 @@ import SQLite3
     func decide(_ time: Int, _ presence: Int, _ last: Int, _ events: [Event], _ quiet: Bool = false)
       -> ReturnKind?
     {
-      ReturnPolicy.decide(
-        now: time, lastPresence: presence, lastReminder: last, events: events, quiet: quiet)
+      ReturnPolicy(now: time, events: events, preferences: ["quiet": quiet])
+        .decide(lastPresence: presence, lastReminder: last)?.kind
     }
     expect(decide(monday, 0, 0, [event(39000)]) == .monday, "Monday")
     expect(decide(monday + 86400, 0, 0, [event(0)]) == .morning, "morning")
@@ -60,16 +60,145 @@ import SQLite3
       (monday, event(39000), ReturnKind.monday), (monday + 86400, event(0), .morning),
       (monday + 18000, event(0), .afternoon), (monday + 32000, event(100), .resumed),
     ] {
-      let blocked = ReturnPolicy.decide(
-        now: time, lastPresence: 0, lastReminder: 0, events: [event], quiet: false,
-        disabled: [kind.key])
+      let blocked = ReturnPolicy(
+        now: time, events: [event], preferences: ["disabledMoments": [kind.key]]
+      )
+      .decide(lastPresence: 0, lastReminder: 0)
       expect(blocked == nil, "suppress individual moment")
       let others = Set(ReturnKind.allCases.filter { $0 != kind }.map(\.key))
       expect(
-        ReturnPolicy.decide(
-          now: time, lastPresence: 0, lastReminder: 0, events: [event], quiet: false,
-          disabled: others) == kind, "allow other moments")
+        ReturnPolicy(now: time, events: [event], preferences: ["disabledMoments": Array(others)])
+          .decide(lastPresence: 0, lastReminder: 0)?.kind == kind, "allow other moments")
     }
+    let defaults = ReminderOptions([:])
+    expect(
+      defaults.enabled == [.morning, .monday, .afternoon, .resumed], "no new reminders by default")
+    expect(defaults.focus && defaults.switching, "quiet rules default to on")
+    let legacy = ReminderOptions(["disabledMoments": ["afternoon", "morning"], "quiet": true])
+    expect(
+      legacy.enabled == [.monday, .resumed] && legacy.quiet, "respect legacy per-moment choices")
+    let noMoments = ReminderOptions(["disabledMoments": ReturnKind.defaults.map(\.key)])
+    expect(noMoments.quiet && noMoments.enabled.isEmpty, "legacy all off")
+    let optIn = ReminderOptions(["reminders": ["evening": true, "related": true, "focus": false]])
+    let roundTrip = ReminderOptions(["reminders": optIn.choices])
+    expect(
+      roundTrip.enabled == optIn.enabled && !roundTrip.focus && roundTrip.switching,
+      "option round trip")
+    let evening = monday + 11 * 3600
+    func check(
+      _ now: Int, _ rows: [Event], _ choices: [String: Bool], last: Int = 0,
+      other: [String: Any] = [:]
+    ) -> Reminder? {
+      var preferences = other
+      preferences["reminders"] = choices
+      return ReturnPolicy(now: now, events: rows, preferences: preferences)
+        .decide(lastPresence: now - 100, lastReminder: last)
+    }
+    let eveningOn = ["evening": true]
+    expect(check(evening, [event(1)], [:]) == nil, "evening opt-in")
+    expect(check(evening - 1, [event(1)], eveningOn) == nil, "pre-evening")
+    expect(check(evening, [event(1)], eveningOn)?.kind == .evening, "evening starts at 20:00")
+    expect(check(evening + 10000, [event(1)], eveningOn, last: evening) == nil, "one wrap-up")
+    expect(check(evening + 10800, [event(1)], eveningOn) == nil, "quiet hours at 23:00")
+    expect(check(evening, [event(86400)], eveningOn) == nil, "no empty wrap-up")
+    let gap = 3 * 86400
+    var older = event(gap + 80)
+    older.uid = "old"
+    let newPrompt = event(80)
+    let back = ["reopened": true]
+    let related = ["related": true]
+    let reply = ["longTask": true]
+    expect(check(monday, [older, newPrompt], [:]) == nil, "return opt-in")
+    let revisit = check(monday, [older, newPrompt], back)
+    expect(
+      revisit?.kind == .reopened && revisit?.uid == newPrompt.recordID && revisit?.earlier == "old",
+      "exact chat after 72h")
+    expect(check(monday, [event(gap + 79), newPrompt], back) == nil, "not quite 72h")
+    expect(
+      check(monday, [older, newPrompt], related) == nil,
+      "same chat does not trigger cross-chat reminder")
+    var another = newPrompt
+    another.id = suffix
+    another.intent = "新问题"
+    expect(check(monday, [older, another], back) == nil, "distinct chat")
+    let resurface = check(monday, [older, another], related)
+    expect(
+      resurface?.kind == .related && resurface?.request["earlier"] == "old"
+        && resurface?.uid == another.recordID, "related across chats")
+    expect(check(monday, [older, another], [:]) == nil, "related opt-in")
+    expect(
+      check(
+        monday, [older, another], related,
+        other: ["edits": ["old": ["topic": "B", "intent": "Other"]]]) == nil,
+      "respect corrected topic")
+    expect(
+      check(monday, [older, another], related, other: ["routes": [id: ["topic": "B"]]]) == nil,
+      "respect whole-thread routing")
+    let hidden = #"["A","研究问题"]"#
+    expect(
+      check(
+        monday, [older, another], related,
+        other: ["muted": [[hidden, ["until": monday + 100] as [String: Any]] as [Any]]]) == nil,
+      "snoozed")
+    expect(
+      check(
+        monday, [older, another], related,
+        other: ["muted": [[hidden, ["until": monday - 1] as [String: Any]] as [Any]]])?.kind
+        == .related, "snooze expired")
+    var hiddenVisit = event(3600)
+    hiddenVisit.intent = "已完成"
+    let closedKey = #"["A","已完成"]"#
+    let closed = ["muted": [[closedKey, ["until": 0]] as [Any]]]
+    expect(
+      check(monday, [older, hiddenVisit, newPrompt], back, other: closed) == nil,
+      "hidden visit is not time away")
+    expect(
+      check(monday, [older, hiddenVisit, another], related, other: closed) == nil,
+      "hidden activity is not a dormant topic")
+    var supplement = another
+    supplement.extra = true
+    expect(check(monday, [older, supplement], related) == nil, "supplement cannot reopen a topic")
+    expect(
+      check(monday, [older, another], related, last: monday - 5399) == nil,
+      "cooldown for new moments")
+    expect(check(monday, [older, another], related, other: ["quiet": true]) == nil, "master pause")
+    let stale = ReturnPolicy(
+      now: monday + 5400, events: [older, another], preferences: ["reminders": related])
+    expect(stale.decide(lastPresence: monday + 5300, lastReminder: 0) == nil, "no stale reminder")
+    expect(stale.preview(.related)?.uid == another.recordID, "older pair available in preview")
+    var long = event(670)
+    long.completedAt = monday - 70
+    expect(check(monday, [long], [:]) == nil, "long reply opt-in")
+    expect(check(monday, [long], reply)?.kind == .longTask, "10 minute reply")
+    let tie = check(
+      monday, [older, long, another], ["longTask": true, "related": true, "reopened": true])
+    expect(tie?.uid == long.recordID && tie?.kind == .longTask, "latest signal, not latest chat")
+    expect(check(monday, [event(670)], reply) == nil, "no reply yet")
+    var short = long
+    short.completedAt = monday - 71
+    expect(check(monday, [short], reply) == nil, "no short tasks")
+    var future = long
+    future.completedAt = monday + 1
+    expect(check(monday, [future], reply) == nil, "reply after cutoff")
+    let focused = [long, event(58), event(30)]
+    expect(check(monday, focused, reply) == nil, "auto quiet during sustained focus")
+    expect(
+      check(monday, focused, ["focus": false, "longTask": true])?.kind == .longTask,
+      "disable focus rule")
+    let switching = [long, event(58, topic: "B"), event(33), event(19, topic: "B")]
+    expect(check(monday, switching, reply) == nil, "auto quiet during rapid switching")
+    expect(
+      check(monday, switching, ["switching": false, "longTask": true])?.kind == .longTask,
+      "disable switching rule")
+    expect(
+      check(monday, focused, ["switching": false, "longTask": true]) == nil,
+      "independent quiet rules")
+    var overnight = event(39000)
+    overnight.completedAt = monday - 20
+    expect(check(monday, [overnight], reply)?.kind == .monday, "Monday comes first")
+    expect(
+      check(monday, [overnight], ["monday": false, "longTask": true])?.kind == .longTask,
+      "independent overnight signal")
     expect(Labels.question("<environment_context>") == nil, "skip context")
     expect(Labels.question("<send_user_message_question_reply>") == nil, "skip control response")
     expect(
@@ -188,6 +317,31 @@ import SQLite3
     expect(try reader.reply(for: a.entries[0], now: monday) == nil, "commentary is not final")
     try exec(history, "UPDATE thread_turns SET status='interrupted' WHERE turn_id='one'")
     expect(try reader.reply(for: a.entries[0], now: monday)?.status == "stopped", "interruption")
+    expect(
+      try reader.read(now: t + 1000).entries.first?.completedAt == nil,
+      "interrupted turn has no completion")
+    try exec(
+      history,
+      """
+      UPDATE thread_turns SET status='completed',completed_at=\(t+670),final_agent_item_id='absent' WHERE turn_id='one';
+      """)
+    expect(
+      try reader.read(now: t + 1000).entries.first?.completedAt == nil, "missing final message")
+    try exec(
+      history,
+      """
+      UPDATE thread_turns SET final_agent_item_id='final' WHERE turn_id='one';
+      UPDATE thread_items SET created_at_ms=\((t+669)*1000),item_json='{"phase":"final_answer","text":"这是长任务完成后的测试回答。"}' WHERE item_id='final';
+      """)
+    expect(
+      try reader.read(now: t + 669).entries.first?.completedAt == nil,
+      "turn still running at cutoff")
+    let done = try reader.read(now: t + 1000).entries
+    expect(
+      done.first?.completedAt == t + 670 && done.compactMap(\.completedAt).count == 1,
+      "reply belongs only to the leading prompt")
+    expect(
+      check(t + 1000, done, reply)?.uid == done.first?.recordID, "matched long task in local index")
     expect(Labels.shortLabel("实现一个阅读器，测试后继续迭代") == "实现、测试与迭代", "short action")
     expect(Labels.intent("好的，先比较两个样例。") == "先比较两个样例", "intro cleanup")
     expect(Labels.question("<heartbeat>\n## My request:\n自动检查") == nil, "skip heartbeat")

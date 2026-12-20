@@ -200,8 +200,8 @@ def exercise(p, data):
     )
     click("#settings")
     click("#extraToggle")
-    click("#darkToggle")
     click("#close")
+    click("#themeSwitch")
     expect(ev("T.skipExtras&&D.rows.every(r=>!r.extra)&&dark()"), "home settings")
     period("previous")
     for width, height in (
@@ -398,15 +398,32 @@ def appearance_cases(p):
         click("#" + button)
         check_english(button)
         if button == "settings":
-            click("#darkToggle")
-            expect(ev("!dark() && $('themeSwitch').title.includes('dark')"), "settings to toolbar sync")
+            expect(
+                ev("!$('darkToggle') && !$('modal').innerText.includes('Dark mode') && dark()"),
+                "one theme control",
+            )
         click("#close")
-    for i, title in enumerate(("Monday recap", "Morning recap", "Afternoon recap", "Welcome back")):
-        click("#moment")
+    click("#themeSwitch")
+    expect(ev("!dark() && $('themeSwitch').title.includes('dark')"), "toolbar back to light")
+    click("#moment")
+    for i, title in enumerate(
+        (
+            "Monday recap",
+            "Morning recap",
+            "Afternoon recap",
+            "Welcome back",
+            "Evening wrap-up",
+            "Back to a chat",
+            "Related question",
+            "Long task reply",
+        )
+    ):
         click(f'[data-moment="{i}"]')
         expect(p.locator("#quickTitle").inner_text() == title, "English reminder " + title)
         check_english(title)
         click("#closeQuick")
+        expect(ev("$('modal').open"), "return from preview to reminder choices")
+    click("#close")
     click('[data-page="time"]')
     click("#tPrev")
     before = ev("stateCopy()")
@@ -445,6 +462,139 @@ def appearance_cases(p):
     expect("本地记录不可用" in p.locator("#intro").inner_text(), "Chinese empty state")
 
 
+def reminder_cases(p):
+    """Use the actual settings and bell, including keyboard and old journal state."""
+    ev = p.evaluate
+    click = lambda selector: p.locator(selector).first.click()
+    now = 1797858000
+    rows = [
+        dict(
+            t=now - 4 * 86400,
+            id="00000000-0000-0000-0000-000000000001",
+            uid="old",
+            topic="Maps",
+            intent="Old route",
+            cat="p",
+        ),
+        dict(
+            t=now - 720,
+            id="00000000-0000-0000-0000-000000000002",
+            uid="new",
+            topic="Maps",
+            intent="New route",
+            cat="p",
+            completedAt=now - 60,
+        ),
+        dict(
+            t=now - 15,
+            id="00000000-0000-0000-0000-000000000003",
+            uid="latest",
+            topic="Audio",
+            intent="Speak",
+            cat="i",
+        ),
+    ]
+
+    def load():
+        p.goto(URL)
+        ev("d=>ReMind.load(d)", dict(now=now, entries=rows, preferences=dict(disabledMoments=["afternoon"])))
+
+    ev("localStorage.clear()")
+    load()
+    click("#settings")
+    expect(ev("selectedMoments()===3&&!$('rule-afternoon').checked"), "old setting retained")
+    expect(
+        ev(
+            "all('.momentRow input[role=switch]').every(b=>b.getAttribute('aria-label')&&b.labels.length===1)"
+        ),
+        "switch labels",
+    )
+    p.locator("#rule-reopened").press("Space")
+    click("label[for=rule-switching]")
+    click("#momentToggle")
+    click("#close")
+    click("#moment")
+    expect(
+        ev(
+            "!$('momentToggle').checked && $('rule-reopened').checked && !$('rule-switching').checked && $('rule-focus').checked"
+        ),
+        "shared switches and pause",
+    )
+    click("#rule-related")
+    expect(ev("!$('momentToggle').checked && $('rule-related').checked"), "edit choices while paused")
+    click("#momentToggle")
+    expect(ev("selectedMoments()===5 && !$('rule-afternoon').checked"), "resume preserves custom selection")
+    for _ in range(5):
+        click("[data-moment-toggle]:checked")
+    expect(
+        ev("!selectedMoments() && !$('momentToggle').checked && !prefs.quiet"),
+        "all off without losing one-click choices",
+    )
+    click("#rule-longTask")
+    expect(
+        ev("selectedMoments()===1 && $('momentToggle').checked && $('rule-longTask').checked"),
+        "single choice from zero",
+    )
+    click("#close")
+    click("#languageSwitch")
+    click("#themeSwitch")
+    load()
+    click("#settings")
+    expect(
+        ev(
+            "selectedMoments()===1 && $('rule-longTask').checked && !$('rule-switching').checked && english && dark()"
+        ),
+        "options survive language, theme and reload",
+    )
+    for width in (890, 768, 375, 320):
+        p.set_viewport_size({"width": width, "height": 660})
+        expect(
+            ev(
+                """$('modal').scrollWidth<=$('modal').clientWidth+1 && all('.momentRow input').every(input=>input.getBoundingClientRect().right<innerWidth)"""
+            ),
+            f"reminder switches fit {width}",
+        )
+    p.set_viewport_size({"width": 1168, "height": 850})
+    click("#rule-longTask")
+    click("#momentToggle")
+    expect(
+        ev("selectedMoments()===4&&!$('rule-longTask').checked && !$('rule-switching').checked"),
+        "restore only defaults and keep quiet choices",
+    )
+    click("#close")
+    ev("ReMind.instant('related',{uid:'new',earlier:'old'})")
+    expect(
+        ev(
+            "document.querySelector('.quickLead h3').textContent==='Old route'&&document.querySelector('.quickOld h3').textContent==='New route'&&!$('quickBody').innerText.includes('Speak')"
+        ),
+        "matching pair instead of latest unrelated entry",
+    )
+    click("#closeQuick")
+    ev("ReMind.instant('longTask',{uid:'new'})")
+    expect(
+        ev(
+            "document.querySelector('.quickLead h3').textContent==='New route'&&$('quickWhen').innerText.includes('11 min')"
+        ),
+        "specific long reply",
+    )
+    click("#closeQuick")
+    ev("ReMind.instant('related',{uid:'new',earlier:'gone'})")
+    expect(
+        ev("!$('quickDraft') && $('quickBody').innerText.includes('no longer available')"),
+        "missing pair never falls back to the wrong chat",
+    )
+    click("#closeQuick")
+    click("#moment")
+    click('[data-moment="4"]')
+    click("#quickNote")
+    expect(
+        ev(
+            "page==='log' && viewedDay===day(clockNow) && document.activeElement===$('noteEditor') && !$('modal').open"
+        ),
+        "evening note from preview",
+    )
+
+
 if __name__ == "__main__":
     errors = []
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as kit:
@@ -462,6 +612,7 @@ if __name__ == "__main__":
             exercise(page, data)
             isolated_cases(page)
             appearance_cases(page)
+            reminder_cases(page)
             expect(not errors, "no external requests or script errors")
         finally:
             browser.close()

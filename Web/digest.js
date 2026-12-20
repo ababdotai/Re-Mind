@@ -174,6 +174,8 @@ function resetDigest() {
   D.openSingle = true
 }
 function periodForReminder(kind) {
+  if (kind === 'evening') return 'today'
+  if (isTopicMoment(kind)) return 'seven'
   const hasYesterday = wholeHistory.some(
     (r) => r.t >= today - DAY && r.t < today && (!T.skipExtras || !r.extra),
   )

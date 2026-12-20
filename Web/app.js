@@ -3,7 +3,7 @@
 let payload,
   wholeHistory = [],
   stories = [],
-  prefs = {},
+  prefs = { reminders: reminderOptions({}) },
   subset = [],
   first,
   clockNow,
@@ -223,6 +223,7 @@ function loadJournal(pack) {
     dark: saved.dark === true,
   }
   const struct = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  prefs.reminders = reminderOptions(saved)
   prefs.edits = struct(prefs.edits)
   prefs.notes = struct(prefs.notes)
   prefs.routes = struct(prefs.routes)
@@ -347,19 +348,18 @@ function openNote(uid) {
   }
 }
 function showSettings() {
+  if (!payload) return
   const n = wholeHistory.length,
     flag = T.skipExtras ? '' : 'checked'
   show(
     ui('设置与数据来源', 'Settings and sources'),
-    '<div class="aboutMind"><b>Re:Mind -- Proactively Helping Recap Your Mind Across Agents</b><p>' +
-      ui(
-        '离开一阵再回来，先找回你和 AI 正在推进的事。当前接入本机 Codex。',
-        'Pick up where you left off with AI. Re:Mind currently reads local Codex conversations.',
-      ) +
-      '</p></div>' +
+    reminderControls() +
+      '<h3>' +
+      ui('显示与隐私', 'Display and privacy') +
+      '</h3>' +
       '<div class="opts"><label>' +
       ui('显示轮内补充', 'Include follow-ups within a turn') +
-      '<input type="checkbox" id="extraToggle" ' +
+      '<input type="checkbox" role="switch" id="extraToggle" ' +
       flag +
       '></label>' +
       '<label>' +
@@ -380,36 +380,20 @@ function showSettings() {
         )
         .join('') +
       '</select></label>' +
-      '<label>' +
-      ui('深色纸面', 'Dark mode') +
-      '<input type="checkbox" id="darkToggle" ' +
-      (prefs.dark ? 'checked' : '') +
-      '></label>' +
       (native
         ? '<label>' +
           ui('菜单栏隐藏提问和手记内容', 'Hide prompts and notes in the menu bar') +
-          '<input id="maskToggle" type="checkbox" ' +
+          '<input id="maskToggle" type="checkbox" role="switch" ' +
           (prefs.mask ? 'checked' : '') +
           '></label>'
         : '') +
-      (native
-        ? '<label>' +
-          ui('菜单栏主动提示', 'Menu bar reminders') +
-          '<input id="notifyToggle" type="checkbox" ' +
-          (prefs.quiet ? '' : 'checked') +
-          '></label>'
-        : '') +
-      '</div><p class="note">' +
-      (native
-        ? ui(
-            '菜单栏图标单击立即回顾，右键打开菜单。主动提醒仅在应用运行时出现。',
-            'Click the menu bar icon for a recap or right-click for more options. Reminders work while Re:Mind is running.',
-          )
-        : ui(
-            '离线浏览副本 · 截止导出时刻，不会自行更新或显示系统提醒。',
-            'Offline copy. Entries are frozen at export. Live updates and menu bar reminders are unavailable.',
-          )) +
-      '</p>' +
+      '</div>' +
+      '<div class="aboutMind"><b>Re:Mind -- Proactively Helping Recap Your Mind Across Agents</b><p>' +
+      ui(
+        '离开一阵再回来，先找回你和 AI 正在推进的事。当前接入本机 Codex。',
+        'Pick up where you left off with AI. Re:Mind currently reads local Codex conversations.',
+      ) +
+      '</p></div>' +
       '<h3>' +
       ui('话题和任务如何整理', 'How topics and tasks are grouped') +
       '</h3><p>' +
@@ -491,15 +475,10 @@ function showSettings() {
     changePage(page, false)
     publishNote()
   }
-  $('darkToggle').onchange = (e) => setTheme(e.target.checked)
+  bindReminderControls()
   if ($('maskToggle'))
     $('maskToggle').onchange = (e) => {
       prefs.mask = e.target.checked
-      savePreferences()
-    }
-  if ($('notifyToggle'))
-    $('notifyToggle').onchange = (e) => {
-      setQuiet(!e.target.checked)
       savePreferences()
     }
   $('manageAll').onclick = () => showIndex('hidden')
@@ -753,7 +732,7 @@ window.ReMind = {
 }
 if (native) {
   if (window.reMindAppearance) {
-    prefs = window.reMindAppearance
+    Object.assign(prefs, window.reMindAppearance)
     updateLanguage()
   }
   send('ready')

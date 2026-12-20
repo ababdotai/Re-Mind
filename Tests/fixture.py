@@ -110,5 +110,42 @@ def make_fixture(root):
     return dict(now=monday, **data)
 
 
+def add_reminder_examples(root, now):
+    """Four time-overlapping reminders, with an unrelated question last."""
+    samples = [
+        (21, "潮汐", "旧潮位", 5 * 86400, 5),
+        (22, "车站", "旧站名", 4 * 86400, 5),
+        (21, "潮汐", "新潮位", 3500, 5),
+        (23, "车站", "新站名", 3200, 5),
+        (24, "步行", "核对长路线", 1800, 900),
+        (25, "颜色", "再选一支笔", 60, 5),
+    ]
+    with sqlite3.connect(root / "state_5.sqlite") as state, sqlite3.connect(
+        root / "thread_history_1.sqlite"
+    ) as history:
+        for i, (number, topic, prompt, age, seconds) in enumerate(samples):
+            thread, turn, t = str(UUID(int=number)), f"sample{i}", now - age
+            if not state.execute("SELECT 1 FROM threads WHERE id=?", (thread,)).fetchone():
+                state.execute(
+                    "INSERT INTO threads VALUES (?,?,?,?,?,'vscode','user',null,'')",
+                    (thread, t - 5, now, now, topic),
+                )
+            history.execute(
+                "INSERT INTO thread_turns VALUES (?,?,?,?,?,?,?)",
+                (thread, turn, t, turn, t + seconds, "completed", "a" + turn),
+            )
+            for item, kind, body, elapsed in [
+                (turn, "userMessage", {"content": [{"text": prompt}]}, 0),
+                ("a" + turn, "agentMessage", {"phase": "final_answer", "text": prompt + "的测试回复。"}, seconds),
+            ]:
+                history.execute(
+                    "INSERT INTO thread_items VALUES (?,?,?,?,?,?,?)",
+                    (item, thread, turn, kind, json.dumps(body), (t + elapsed) * 1000, 2 * i + bool(elapsed)),
+                )
+
+
 if __name__ == "__main__":
-    make_fixture(Path(sys.argv[1]))
+    root = Path(sys.argv[1])
+    make_fixture(root)
+    if len(sys.argv) == 3:
+        add_reminder_examples(root, int(sys.argv[2]))

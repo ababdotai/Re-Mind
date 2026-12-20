@@ -33,20 +33,35 @@ Choose today, yesterday, this week, last week, the last 7 or 30 days, or the pas
 
 ## When reminders appear
 
-Open **Reminders** to choose reminders. Click a row to preview it with your own history. You can pause all reminders and still open a manual recap.
+Open **Settings and sources** (⌘,) or click **Reminders** in the toolbar. Both show the same choices. Click a name or its switch to change it. **Preview** opens a sample from your history. Close it to keep choosing. The main switch pauses reminders without clearing your selection. **Recap now** still works.
 
-| When | Menu bar label | What you see |
+### Choose when to get a recap
+
+The first four moments are on by default. The other four are opt-in. Upgrading keeps your choices. If you switch them all off, turn any one back on or use the main switch to restore the four defaults.
+
+| Moment | Menu bar label | When and what you see |
 | --- | --- | --- |
-| Monday morning | Last week | The previous Monday through Sunday |
-| Other mornings | Morning | Yesterday, or the most recent earlier day with activity |
-| Noon to just before 4 pm | Afternoon | The most recent stretch of conversation |
-| Returning after a break at other times | Resume | Where the latest discussion paused |
+| Monday morning | Last week | Between 6 am and noon, before your first prompt, review the previous Monday through Sunday. |
+| Other mornings | Morning | Between 6 am and noon, before your first prompt, revisit yesterday or the last day with activity. |
+| After lunch | Afternoon | From noon to 4 pm, pick up the last conversation after at least 45 minutes away. |
+| After a break | Resume | At other times, resume the latest stretch of conversation after at least 45 minutes away. |
+| Evening wrap-up | Wrap up | Between 8 and 11 pm on an active day, revisit today and leave a note for tomorrow. |
+| Returning to a chat | Revisit | Ask again in a chat after at least 3 days. See the previous question and reply beside your new prompt. |
+| Related question | Related | When a topic returns in another chat after at least 3 days, compare the two questions. |
+| Long task reply | Reply | Check the final reply to a turn that lasted at least 10 minutes. |
 
-Re:Mind checks when you switch back to Codex, wake your Mac or resume your Mac session. The dot is part of the R. A short label appears next to it when a recap is waiting. The reminder itself doesn't show conversation text or open a window.
+Re:Mind checks when you switch back to Codex, wake your Mac or resume your Mac session. A short label beside the handwritten **R** invites you to click. The reminder itself shows no chat text and opens no window. Closing the window leaves Re:Mind in the menu bar. **⌘Q** quits it. There is no login item, scheduled pop-up or background polling.
 
-Times follow Shanghai time (UTC+8). Morning prompts appear before the first recorded input or reminder of the day. Other return reminders require at least 45 minutes since both your last return and your last prompt. Reminders are at least 90 minutes apart and quiet from 11 pm to 6 am. A run of related questions or rapid topic switches can also suppress them.
+Times follow Shanghai time (UTC+8). Morning recaps require no earlier prompt or reminder that day. A break starts with your last return or prompt, whichever came later. The evening recap appears at most once a day. For topics and tasks, only the most recent matching activity in the past 90 minutes can trigger a reminder. Previews can use older examples. Topic matches rely on local labels and can be wrong. Simply opening a chat won't trigger a reminder. A final reply doesn't guarantee that a task succeeded.
 
-Closing the window leaves Re:Mind in the menu bar. **⌘Q** quits it. Re:Mind doesn't add a login item, run a scheduled job or poll in the background.
+### Choose when to stay quiet
+
+Both options are on by default. Turn either off independently.
+
+- **Deep focus** applies when the last three prompts in 20 minutes were on the same topic.
+- **Rapid switching** applies after at least three topic switches in 20 minutes.
+
+Re:Mind estimates these patterns from prompts. Reminders always stay at least 90 minutes apart and pause from 11 pm to 6 am.
 
 ## How to read a recap
 

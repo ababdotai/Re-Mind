@@ -17,3 +17,11 @@ for reopen in 0 1; do
     MM_QA_REOPEN="$reopen" .build/ReMind-QA.app/Contents/MacOS/ReMind
     grep -q '^PASS' "$stage/check.txt"
 done
+
+# A second isolated database places all four optional moments on the same evening.
+export MM_QA_NOW=1797858000
+export MM_QA_DIR="$stage/returns"
+export MM_QA_SOURCE="$MM_QA_DIR"
+python3 Tests/fixture.py "$MM_QA_DIR" "$MM_QA_NOW"
+MM_QA_REMINDERS=1 .build/ReMind-QA.app/Contents/MacOS/ReMind
+grep -q '^PASS' "$MM_QA_DIR/check.txt"

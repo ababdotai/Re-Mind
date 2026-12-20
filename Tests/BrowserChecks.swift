@@ -71,7 +71,7 @@ extension ReMindApp {
       ("instant.png", "push('recapNow')"),
       ("reminders.png", "push('closeQuick');push('moment')"),
       ("morning.png", "press('[data-moment]')"),
-      ("settings.png", "push('closeQuick');push('settings')"),
+      ("settings.png", "push('closeQuick');push('close');push('settings')"),
       ("today.png", "push('close');press('[data-period= today]')"),
       ("week.png", "press('[data-period= previous]')"),
       ("expanded.png", "press('[data-row]')"),
@@ -94,6 +94,77 @@ extension ReMindApp {
       }
     }
   }
+  // Exercise each choice via Settings, both as a preview and after a
+  // simulated return. A newer, unrelated prompt is always present.
+  func checkReminderChoices(_ step: Int = 0) {
+    let cases: [(ReturnKind, String, String)] = [
+      (.reopened, "旧潮位", "新潮位"),
+      (.related, "旧站名", "新站名"),
+      (.longTask, "核对长路线", ""),
+      (.evening, "再选一支笔", ""),
+    ]
+    guard step < cases.count else {
+      endCheck()
+      return
+    }
+    let (kind, first, follow) = cases[step]
+    let check = """
+      assert(get('quick').open && get('quickTitle').textContent==='\(kind.title(english:false))','wrong recap')
+      assert(document.querySelector('.quickLead h3')?.textContent==='\(first)','wrong prompt')
+      assert(get('quickReply')?.innerText.includes('\(first)的测试回复'),'wrong reply')
+      if ('\(follow)') assert(document.querySelector('.quickOld h3')?.innerText==='\(follow)','wrong pair')
+      """
+    verifyJS(
+      """
+      push('settings')
+      for(const input of all('[data-moment-toggle]:checked')) input.click()
+      assert(!get('momentToggle').checked && !selectedMoments(),'no selection')
+      push('rule-\(kind.key)')
+      assert(get('momentToggle').checked && selectedMoments()===1,'select a single moment')
+      get('rule-\(kind.key)').parentElement.querySelector('.previewMoment').click()
+      """
+    ) {
+      self.later(480) {
+        self.verifyJS(
+          check + """
+            \n push('closeQuick')
+            assert(get('modal').open && get('rule-\(kind.key)').checked,'return from preview')
+            push('close')
+            """
+        ) {
+          guard self.reminderOptions.enabled == [kind] else {
+            self.endCheck("switch did not reach native layer")
+            return
+          }
+          self.window.performClose(nil)
+          self.lastPresence = self.now - 300
+          self.lastPrompt = 0
+          self.checkReturn()
+          self.later(410) {
+            guard self.pending?.kind == kind,
+              self.statusItem.button?.title == " " + kind.badge(english: false)
+            else {
+              self.endCheck("badge " + kind.key)
+              return
+            }
+            self.statusItem.button?.performClick(nil)
+            self.later(520) {
+              let action =
+                kind == .evening
+                ? """
+                push('quickNote')
+                assert(page==='log' && viewedDay===day(clockNow) && document.activeElement===get('noteEditor'),'today note')
+                """ : "push('closeQuick')"
+              self.verifyJS(check + "\n" + action + "\nreturn '\(kind.key) preview and menu bar'") {
+                self.checkReminderChoices(step + 1)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   func runChecksOnce() {
     if checked { return }
     checked = true
@@ -106,6 +177,10 @@ extension ReMindApp {
     later(550) {
       if ProcessInfo.processInfo.environment["MM_QA_TOUR"] == "1" {
         self.tour()
+        return
+      }
+      if ProcessInfo.processInfo.environment["MM_QA_REMINDERS"] == "1" {
+        self.checkReminderChoices()
         return
       }
       let reopening = ProcessInfo.processInfo.environment["MM_QA_REOPEN"] == "1"
@@ -136,11 +211,22 @@ extension ReMindApp {
           assert(document.querySelectorAll('#pages button').length===4,'navigation')
           assert(document.querySelectorAll('[data-period]').length===7,'time ranges')
           assert(get('resumeLine').querySelector('a'),'direct open')
-          push('moment')
-          assert(get('momentToggle')&&document.querySelectorAll('[data-moment]').length===4,'reminders')
-          const afternoon=document.querySelector('[data-moment-toggle=afternoon]')
-          assert(afternoon.checked===!previous,'per-scene reminder persistence')
-          afternoon.click()
+          push('settings')
+          const rule=k=>get('rule-'+k)
+          assert(!get('darkToggle') && !get('modal').innerText.includes('深色纸面'),'duplicate dark setting')
+          assert(get('momentToggle') && all('[data-moment-toggle]').length===8 &&
+            all('[data-quiet-rule]').length===2 && all('.previewMoment').length===8, 'all moments in settings')
+          assert(get('momentToggle').checked===!previous,'master restored')
+          assert(rule('afternoon').checked===!previous && rule('evening').checked===previous &&
+            rule('focus').checked===!previous && rule('switching').checked, 'individual choices restored')
+          rule('afternoon').click();rule('evening').click();rule('focus').click()
+          push('momentToggle');push('momentToggle')
+          push('close');push('moment')
+          assert(rule('afternoon').checked===previous && rule('evening').checked===!previous &&
+            rule('focus').checked===previous && get('momentToggle').checked===!previous, 'both entries agree')
+          rule('related').click()
+          push('close');push('settings')
+          assert(rule('related').checked===!previous, 'reminder to settings')
           push('close')
           press('[data-page="time"]')
           assert(mapRange==='previous'&&end===today&&start===today-7*DAY,'same calendar week')
@@ -175,8 +261,8 @@ extension ReMindApp {
       get('noteEditor').value=memo
       get('noteEditor').dispatchEvent(new Event('input'))
       press('[data-page="time"]')
-      push('settings');push('darkToggle');push('darkToggle')
-      assert(get('notifyToggle').checked===!previous,'quiet not persisted')
+      push('themeSwitch');push('themeSwitch');push('settings')
+      assert(get('momentToggle').checked===!previous,'quiet not persisted')
       push('close')
       push('find');assert(get('results').textContent.length>0,'search');push('close')
       push('resume');assert(get('copyText').value.length>10,'draft')
@@ -214,7 +300,7 @@ extension ReMindApp {
             self.lastPrompt = 0
             self.checkReturn()
             self.later(500) {
-              guard self.quiet ? self.pending == nil : self.pending == .monday else {
+              guard self.quiet ? self.pending == nil : self.pending?.kind == .monday else {
                 self.endCheck("Monday wake")
                 return
               }
@@ -230,7 +316,7 @@ extension ReMindApp {
   }
   func returnViaMenu() {
     if pending == nil {
-      pending = .monday
+      pending = Reminder(.monday)
       updateBadge()
     }
     guard tapMenu(#selector(openRecap)), window.isVisible, pending == nil,
@@ -302,7 +388,7 @@ extension ReMindApp {
   func checkInstant() {
     window.performClose(nil)
     later {
-      self.pending = .monday
+      self.pending = Reminder(.monday)
       self.updateBadge()
       guard self.statusItem.button?.image?.isTemplate == true,
         self.statusItem.button?.title.contains("上周") == true
@@ -360,13 +446,17 @@ extension ReMindApp {
       assert(get('dt').textContent==='Reminders' && !/[一-鿿]/.test(get('modal').innerText),'reminder labels')
       push('close')
       push('settings')
-      assert(get('darkToggle').checked && get('dt').textContent==='Settings and sources','settings sync')
+      assert(dark() && !get('darkToggle') && get('dt').textContent==='Settings and sources','settings sync')
+      assert(get('momentToggle').checked===previous && get('rule-evening').checked===!previous,
+        'status menu and settings agree')
+      assert(get('rule-switching').getAttribute('role')==='switch' &&
+        get('rule-longTask').getAttribute('aria-label').includes('reply'), 'accessible English switches')
       push('close')
       return 'one-click language and appearance'
       """
     ) {
       self.later {
-        self.pending = .monday
+        self.pending = Reminder(.monday)
         self.updateBadge()
         self.menuNeedsUpdate(self.statusMenu)
         guard self.english, self.window.appearance?.name == .darkAqua,

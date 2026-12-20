@@ -14,6 +14,9 @@ struct Event: Codable {
   var source: String? = nil
   var turn: String? = nil
   var excerpt: String? = nil
+  // Completion is evidence of a final turn, not of a successful outcome.
+  var completedAt: Int? = nil
+  var recordID: String { uid ?? id + "-" + String(t) }
 }
 
 // Reviewed labels are separate from user preferences. An annotation can match
@@ -293,10 +296,27 @@ final class CodexReader {
       AND (updated_at >= CAST(? AS INTEGER) OR recency_at >= CAST(? AS INTEGER) OR created_at >= CAST(? AS INTEGER))
       """, arguments: Array(repeating: String(since - 86400), count: 3)
     ) { threads.append($0) }
+    // Reading the journal still works on indexes without completion metadata.
+    // Only inspect turn metadata here. Reply text stays behind an explicit open.
+    var turnColumns = Set<String>()
+    try history.query("PRAGMA table_info(thread_turns)") { turnColumns.insert($0[1]) }
+    let hasCompletion = turnColumns.isSuperset(of: [
+      "completed_at", "status", "final_agent_item_id",
+    ])
+    let completion =
+      hasCompletion
+      ? """
+      CASE WHEN t.status='completed' AND t.completed_at-t.started_at>=600 AND i.item_id=t.first_user_item_id
+        AND EXISTS(SELECT 1 FROM thread_items a WHERE a.thread_id=t.thread_id AND a.turn_id=t.turn_id
+          AND a.item_id=t.final_agent_item_id AND a.item_type='agentMessage'
+          AND a.created_at_ms/1000 BETWEEN t.started_at AND t.completed_at)
+      THEN t.completed_at END
+      """
+      : "NULL"
     let sql = """
       SELECT i.item_id, i.created_at_ms, t.started_at, i.item_id=t.first_user_item_id,
              CASE WHEN length(CAST(i.item_json AS BLOB))<=12582912 AND json_valid(i.item_json)
-             THEN substr(json_extract(i.item_json,'$.content[0].text'),1,120000) ELSE NULL END, t.turn_id
+             THEN substr(json_extract(i.item_json,'$.content[0].text'),1,120000) ELSE NULL END, t.turn_id, \(completion)
       FROM thread_items i JOIN thread_turns t ON t.thread_id=i.thread_id AND i.turn_id=t.turn_id
       WHERE i.thread_id=? AND i.item_type='userMessage' AND i.created_at_ms>=CAST(? AS INTEGER)
       AND t.started_at>=CAST(? AS INTEGER) ORDER BY i.rollout_ordinal
@@ -348,6 +368,7 @@ final class CodexReader {
           }
           event.source = "Codex"
           event.turn = r[5]
+          event.completedAt = isFirst ? Int(r[6]).flatMap { $0 >= t && $0 <= now ? $0 : nil } : nil
           // Only an in-memory, scrubbed excerpt. Never echo a form response.
           event.excerpt = r[4].contains("<send_user_message_question_reply>") ? nil : body
           events.append(event)

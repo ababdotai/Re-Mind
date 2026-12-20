@@ -53,7 +53,6 @@ function updateTheme() {
     ? ui('切换到浅色模式', 'Switch to light mode')
     : ui('切换到深色模式', 'Switch to dark mode')
   button.setAttribute('aria-label', button.title)
-  if ($('darkToggle')) $('darkToggle').checked = enabled
 }
 function setTheme(enabled) {
   prefs.dark = enabled

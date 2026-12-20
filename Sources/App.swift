@@ -14,13 +14,13 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
   var statusItem: NSStatusItem!
   let statusMenu = NSMenu()
   var openingInstant = false
-  var queuedInstant: String?
-  var disabledMoments: Set<String> { Set(store.preferences["disabledMoments"] as? [String] ?? []) }
+  var queuedInstant: [String: String]?
+  var reminderOptions: ReminderOptions { ReminderOptions(store.preferences) }
   var snapshot: Snapshot?
   var reading = false
   var initialWarning: [String: String]?
   var compiledSummary: [String: String] = [:]
-  var pending: ReturnKind?
+  var pending: Reminder?
   var lastPresence = 0
   var lastPrompt = 0
   var requestedPublish = false
@@ -38,7 +38,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     #endif
     return Int(Date().timeIntervalSince1970)
   }
-  var quiet: Bool { store?.preferences["quiet"] as? Bool ?? false }
+  var quiet: Bool { reminderOptions.quiet }
 
   var english: Bool {
     if let stored = store?.preferences["language"] as? String { return stored == "en" }
@@ -259,9 +259,9 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       "Re:Mind · 单击立即回顾，右键打开菜单", "Re:Mind · Click for a recap or right-click for the menu")
     // The dot is part of the signature. A pending recap adds a short label.
     let fallback = statusItem.button?.image == nil ? "Re:Mind" : ""
-    statusItem.button?.title = pending.map { " " + $0.badge(english: english) } ?? fallback
+    statusItem.button?.title = pending.map { " " + $0.kind.badge(english: english) } ?? fallback
     statusItem.button?.setAccessibilityLabel(
-      pending.map { "Re:Mind · " + $0.badge(english: english) }
+      pending.map { "Re:Mind · " + $0.kind.badge(english: english) }
         ?? ui("Re:Mind · 立即回顾", "Re:Mind · Recap Now"))
   }
   @objc func statusPressed(_ sender: NSStatusBarButton) {
@@ -283,7 +283,8 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       row.target = self
       return row
     }
-    _ = item(pending?.title(english: english) ?? ui("立即回顾", "Recap Now"), #selector(openInstant))
+    _ = item(
+      pending?.kind.title(english: english) ?? ui("立即回顾", "Recap Now"), #selector(openInstant))
     _ = item(ui("打开对话回顾", "Open Recap"), #selector(openRecap))
     let mask = store.preferences["mask"] as? Bool ?? false
     if let note = compiledSummary["memo"], !note.isEmpty {
@@ -327,7 +328,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     web.evaluateJavaScript("window.ReMind.reminders()")
   }
   @objc func openInstant() {
-    let reason = pending?.key ?? ""
+    let reason = pending?.request ?? [:]
     openingInstant = true
     openJournal()
     openingInstant = false
@@ -335,10 +336,10 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       queuedInstant = reason
       return
     }
-    script("window.ReMind.instant(value)", value: reason)
+    script("window.ReMind.instant(value.reason, value)", value: reason)
   }
   @objc func openRecap() {
-    let kind = pending?.key ?? ""
+    let kind = pending?.kind.key ?? ""
     openJournal()
     if reading || publishing {
       queuedRecap = kind
@@ -399,8 +400,10 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     var new = store.preferences
     let next = !quiet
     new["quiet"] = next
-    if !next && ReturnKind.allCases.allSatisfy({ disabledMoments.contains($0.key) }) {
-      new["disabledMoments"] = [String]()
+    var options = reminderOptions
+    if !next && options.enabled.isEmpty {
+      options.enabled = ReturnKind.defaults
+      new["reminders"] = options.choices
     }
     do {
       try store.save(new)
@@ -423,23 +426,24 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     let prior = lastPresence
     lastPresence = now
     refresh(silent: true) { [weak self] in
-      guard let self, let snap = self.snapshot, !self.window.isKeyWindow || !NSApp.isActive else {
+      guard let self, let snap = self.snapshot, snap.now >= self.lastPresence,
+        !self.window.isKeyWindow || !NSApp.isActive
+      else {
         return
       }
-      if let kind = ReturnPolicy.decide(
-        now: self.now, lastPresence: prior, lastReminder: self.lastPrompt, events: snap.entries,
-        quiet: self.quiet, disabled: self.disabledMoments)
-      {
+      let policy = ReturnPolicy(
+        now: self.now, events: snap.entries, preferences: self.store.preferences)
+      if let reminder = policy.decide(lastPresence: prior, lastReminder: self.lastPrompt) {
         self.lastPrompt = self.now
         UserDefaults.standard.set(self.lastPrompt, forKey: "lastPrompt")
-        self.pending = kind
+        self.pending = reminder
         self.updateBadge()
       }
     }
   }
   // A quick read runs on the same serial, read-only connection path.
   // It does not force a redraw of a calendar, map or unsent draft.
-  func readInstant(_ ticket: Int) {
+  func readInstant(_ ticket: Int, preview: ReturnKind?) {
     let cutoff = now
     queue.async { [weak self] in
       guard let self else { return }
@@ -456,6 +460,11 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
             self.snapshot = snap
             self.dirty = true
             message["snapshot"] = encoded
+            if let preview {
+              let policy = ReturnPolicy(
+                now: snap.now, events: snap.entries, preferences: self.store.preferences)
+              message["match"] = policy.preview(preview)?.request
+            }
           } else {
             message["warning"] = [
               "zh": "本次回顾未能载入，显示上次的记录。",
@@ -538,6 +547,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
         try JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as! [String: Any]
       var prefs = store.preferences
       prefs["language"] = english ? "en" : "zh"
+      prefs["reminders"] = reminderOptions.choices
       package["preferences"] = prefs
       package["passive"] = passive
       script("window.ReMind.load(value)", value: package)
@@ -564,7 +574,10 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       refresh()
     case "refresh": refresh(audit: true)
     case "instant":
-      if let ticket = obj["ticket"] as? Int { readInstant(ticket) }
+      if let ticket = obj["ticket"] as? Int {
+        readInstant(
+          ticket, preview: (obj["preview"] as? String).flatMap(ReturnKind.init(rawValue:)))
+      }
     case "instantDisplayed":
       if let shown = obj["time"] as? Int, shown == snapshot?.now {
         dirty = false
@@ -575,7 +588,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       compiledSummary = obj.compactMapValues { $0 as? String }
       if let kind = queuedInstant {
         queuedInstant = nil
-        script("window.ReMind.instant(value)", value: kind)
+        script("window.ReMind.instant(value.reason, value)", value: kind)
       }
       if let kind = queuedRecap {
         queuedRecap = nil
@@ -616,7 +629,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       // The store keeps changes in memory even if the file is read-only.
       if (store.preferences["dark"] as? Bool ?? false) != priorDark { applyPaper() }
       if priorLanguage != english { configureMenu() }
-      if quiet || pending.map({ disabledMoments.contains($0.key) }) == true {
+      if quiet || pending.map({ !reminderOptions.enabled.contains($0.kind) }) == true {
         pending = nil
       }
       updateBadge()
