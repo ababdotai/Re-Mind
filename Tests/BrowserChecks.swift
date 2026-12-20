@@ -1,0 +1,328 @@
+import AppKit
+import WebKit
+
+// Only linked into ReMind-QA. The state path is deliberately separate from the user's.
+private var checked = false
+private let probeNote = "仅供本次验收的旁注"
+private var results = [String]()
+
+extension ReMindApp {
+  func endCheck(_ error: String? = nil) {
+    let report = (error.map { "FAIL " + $0 } ?? "PASS") + " · " + results.joined(separator: " | ")
+    print(report)
+    try? report.write(
+      to: store.base.appendingPathComponent("check.txt"), atomically: true, encoding: .utf8)
+    NSApp.terminate(nil)
+  }
+  func later(_ ms: Int = 250, run: @escaping () -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(ms), execute: run)
+  }
+  func verifyJS(_ code: String, done: @escaping () -> Void) {
+    let header = """
+      const get=id=>document.getElementById(id)
+      const push=id=>get(id).click()
+      const assert=(v,s)=>{if(!v)throw Error(s)}
+      const press=q=>document.querySelector(q).click()
+      """
+    web.callAsyncJavaScript(
+      header + "\n" + code,
+      arguments: [
+        "previous": ProcessInfo.processInfo.environment["MM_QA_REOPEN"] == "1", "memo": probeNote,
+        "fixture": ProcessInfo.processInfo.environment["MM_QA_SOURCE"] != nil,
+      ], in: nil, in: .page
+    ) { result in
+      switch result {
+      case .failure(let error): self.endCheck(String(describing: error))
+      case .success(let val):
+        if let str = val as? String { results.append(str) }
+        done()
+      }
+    }
+  }
+  func shoot(_ file: String, done: @escaping () -> Void) {
+    web.takeSnapshot(with: nil) { image, _ in
+      guard let image, let data = image.tiffRepresentation, let rep = NSBitmapImageRep(data: data),
+        let bytes = rep.representation(using: .png, properties: [:])
+      else {
+        self.endCheck("snapshot")
+        return
+      }
+      do { try bytes.write(to: self.store.base.appendingPathComponent(file)) } catch {
+        self.endCheck("snapshot path")
+        return
+      }
+      done()
+    }
+  }
+  func tapMenu(_ action: Selector) -> Bool {
+    let menu = statusMenu
+    menuNeedsUpdate(menu)
+    menu.update()
+    guard let i = menu.items.firstIndex(where: { $0.action == action }), menu.items[i].isEnabled
+    else { return false }
+    menu.performActionForItem(at: i)
+    return true
+  }
+  // Optional, private captures before the first test mutation. Deliberately
+  // writes only to the explicitly configured QA directory.
+  func tour(_ step: Int = 0) {
+    let steps = [
+      ("home.png", "push('home')"),
+      ("instant.png", "push('recapNow')"),
+      ("reminders.png", "push('closeQuick');push('moment')"),
+      ("morning.png", "press('[data-moment]')"),
+      ("settings.png", "push('closeQuick');push('settings')"),
+      ("today.png", "push('close');press('[data-period= today]')"),
+      ("week.png", "press('[data-period= previous]')"),
+      ("expanded.png", "press('[data-row]')"),
+      ("task.png", "press('[data-subtask]')"),
+      ("tasks.png", "push('close');push('byTask')"),
+      ("return.png", "push('byTopic');push('resumeQuestion')"),
+      ("compare.png", "push('close');press('[data-page=\"time\"]');push('compare')"),
+      ("topics.png", "push('home');press('[data-page=\"map\"]')"),
+      ("annual.png", "press('[data-page=\"log\"]');press('#logperiods [data-days=\"365\"]')"),
+    ]
+    guard step < steps.count else {
+      results.append("tour")
+      endCheck()
+      return
+    }
+    let (file, click) = steps[step]
+    verifyJS(click + ";return true") {
+      self.later(425) {
+        self.shoot(file) { self.tour(step + 1) }
+      }
+    }
+  }
+  func runChecksOnce() {
+    if checked { return }
+    checked = true
+    later(550) {
+      if ProcessInfo.processInfo.environment["MM_QA_TOUR"] == "1" {
+        self.tour()
+        return
+      }
+      self.shoot("window.png") {
+        self.verifyJS(
+          """
+          assert(!get('recapHome').hidden&&get('space').hidden,'recap not first')
+          assert(get('periodTitle').textContent==='上周回顾','Monday period')
+          assert(+get('topicTotal').textContent&&+get('taskTotal').textContent,'missing tasks')
+          press('[data-row]');press('[data-subtask]')
+          assert(get('taskReturn')&&get('detailReply')&&get('taskEvidence'),'missing detail')
+          push('taskReturn');assert(get('copyText').value.length>10,'task handoff');push('close')
+          push('byTask');press('[data-row]')
+          assert(get('taskReturn'),'direct detail');push('close');push('byTopic')
+          assert(document.querySelectorAll('#pages button').length===4,'navigation')
+          assert(document.querySelectorAll('[data-period]').length===7,'time ranges')
+          assert(get('resumeLine').querySelector('a'),'direct open')
+          push('moment')
+          assert(get('momentToggle')&&document.querySelectorAll('[data-moment]').length===4,'reminders')
+          const afternoon=document.querySelector('[data-moment-toggle=afternoon]')
+          assert(afternoon.checked===!previous,'per-scene reminder persistence')
+          afternoon.click()
+          push('close')
+          press('[data-page="time"]')
+          assert(mapRange==='previous'&&end===today&&start===today-7*DAY,'same calendar week')
+          assert(get('routeSheet').querySelectorAll('[data-stop]').length>0,'no map')
+          assert(!get('modal').open,'dialog at launch')
+          assert(get('compare'),'missing compare')
+          const s=get('periodStat').textContent+' · '+get('quoteLine').textContent
+          push('compare')
+          assert(get('quoteLine').textContent.includes('相隔')&&document.querySelectorAll('.circled').length>=2,'compare')
+          return s
+          """
+        ) {
+          self.later(330) {
+            self.shoot("compare.png") { self.pageChecks() }
+          }
+        }
+      }
+    }
+  }
+  func pageChecks() {
+    verifyJS(
+      """
+      push('resetRoute')
+      push('tPrev');push('tNext')
+      press('[data-page="map"]')
+      assert(get('dots').querySelector('button.part'),'topic map')
+      push('plus');assert(get('zoom').textContent==='120%','zoom');push('fit')
+      press('[data-page="log"]')
+      push('writeMemo')
+      assert(document.activeElement===get('noteEditor'),'write memo focus')
+      if(previous)assert(get('noteEditor').value===memo,'missing note on reopen')
+      get('noteEditor').value=memo
+      get('noteEditor').dispatchEvent(new Event('input'))
+      press('[data-page="time"]')
+      push('settings');push('darkToggle');push('darkToggle')
+      assert(get('notifyToggle').checked===!previous,'quiet not persisted')
+      push('close')
+      push('find');assert(get('results').textContent.length>0,'search');push('close')
+      push('resume');assert(get('copyText').value.length>10,'draft')
+      press('#detail a[href^="codex://threads/"]')
+      push('close')
+      return 'map, compare, draft, search, notes, '+(previous?'reopened':'first run')
+      """
+    ) {
+      self.later {
+        guard
+          let url = try? String(
+            contentsOf: self.store.base.appendingPathComponent("handoff.txt"), encoding: .utf8),
+          url.hasPrefix("codex://threads/"), UUID(uuidString: String(url.suffix(36))) != nil
+        else {
+          self.endCheck("invalid handoff")
+          return
+        }
+        guard self.compiledSummary["memo"] == probeNote else {
+          self.endCheck("menu note")
+          return
+        }
+        let was = self.quiet
+        guard self.tapMenu(#selector(self.toggleQuiet)), self.quiet != was else {
+          self.endCheck("pause")
+          return
+        }
+        self.window.performClose(nil)
+        self.later {
+          guard !self.window.isVisible, NSApp.activationPolicy() == .accessory else {
+            self.endCheck("close")
+            return
+          }
+          if ProcessInfo.processInfo.environment["MM_QA_NOW"] == "1797814800" {
+            self.lastPresence = self.now - 86400
+            self.lastPrompt = 0
+            self.checkReturn()
+            self.later(500) {
+              guard self.quiet ? self.pending == nil : self.pending == .monday else {
+                self.endCheck("Monday wake")
+                return
+              }
+              results.append(self.quiet ? "quiet on Monday" : "Monday reminder")
+              self.returnViaMenu()
+            }
+          } else {
+            self.returnViaMenu()
+          }
+        }
+      }
+    }
+  }
+  func returnViaMenu() {
+    if pending == nil {
+      pending = .monday
+      updateBadge()
+    }
+    guard tapMenu(#selector(openRecap)), window.isVisible, pending == nil,
+      NSApp.activationPolicy() == .regular
+    else {
+      endCheck("menu reopen")
+      return
+    }
+    later(400) {
+      self.verifyJS(
+        """
+        assert(!get('modal').open&&!get('recapHome').hidden&&get('periodTitle').textContent==='上周回顾','recap')
+        assert(get('resumeQuestion')&&get('recapList').children.length,'both return paths')
+        assert(!!get('marginNote').querySelector('.memoLine')===(dateNum(latestMemo().at)<=D.cut),'note cutoff')
+        return 'menu reopen, badge, recap, question'
+        """
+      ) {
+        self.shoot("recap.png") {
+          guard self.tapMenu(#selector(self.openCandidate)) else {
+            self.endCheck("candidate selector")
+            return
+          }
+          self.later {
+            self.verifyJS(
+              """
+              assert(get('resume'),'menu candidate')
+              assert(get('quoteLine').textContent.includes('相隔'),'related pair via menu')
+              return 'candidate'
+              """
+            ) { self.menuChecks() }
+          }
+        }
+      }
+    }
+  }
+  func menuChecks() {
+    guard tapMenu(#selector(openLatest)) else {
+      endCheck("last selector")
+      return
+    }
+    later {
+      self.verifyJS(
+        """
+        assert(get('taskReturn')&&get('modal').open,'latest task')
+        assert(get('detailReply').querySelector('.oldReply')&&!get('detailReply').textContent.includes('正在核对'),'reply lookup')
+        if (fixture) assert(get('detailReply').textContent.includes('虚构的回顾样本')&&get('detailReply').textContent.includes('原回复摘录'),'answer attribution')
+        assert(get('detail').querySelector('a').href.endsWith(lastOpen().id),'wrong last thread')
+        push('close')
+        return 'latest entry, reply'
+        """
+      ) {
+        guard self.tapMenu(#selector(self.openMemo)) else {
+          self.endCheck("memo selector")
+          return
+        }
+        self.later {
+          self.verifyJS(
+            """
+            assert(!get('logbook').hidden&&get('noteEditor').value===memo,'menu -> note')
+            return 'menu to daily note'
+            """
+          ) {
+            self.checkInstant()
+          }
+        }
+      }
+    }
+  }
+  func checkInstant() {
+    window.performClose(nil)
+    later {
+      self.pending = .monday
+      self.updateBadge()
+      guard self.statusItem.button?.title.contains("上周") == true else {
+        self.endCheck("missing proactive label")
+        return
+      }
+      self.statusItem.button?.performClick(nil)
+      self.later(620) {
+        guard self.window.isVisible, self.pending == nil else {
+          self.endCheck("status click")
+          return
+        }
+        self.verifyJS(
+          """
+            assert(get('quick').open && get('quickTitle').textContent==='周一开工','one click from status')
+            assert(get('quick').getAttribute('aria-busy')==='false','fresh instant snapshot')
+            assert(get('quickBody').querySelector('.quickActions a[href^=codex]'),'direct thread')
+            assert(get('quickQuestion')&&get('quickPeriod'),'question and period')
+            push('closeQuick')
+            assert(!get('logbook').hidden&&get('noteEditor').value===memo,'restore journal')
+            press('[data-page=time]')
+            push('tPrev')
+            window.beforeQuick=JSON.stringify(stateCopy())
+            push('recapNow')
+            return 'proactive label, one-click menu action'
+          """
+        ) {
+          self.later(520) {
+            self.verifyJS(
+              """
+                assert(get('quick').open&&!get('quickBody').querySelector('.quickAlert'),'instant')
+                assert(get('quickTitle').textContent==='此刻回顾','manual update')
+                if(fixture)assert(get('quickBody').textContent.includes('虚构的回顾样本'),'matching reply')
+                push('closeQuick')
+                assert(window.beforeQuick===JSON.stringify(stateCopy()),'timeline lost')
+                return 'quick read, resume original map'
+              """
+            ) { self.endCheck() }
+          }
+        }
+      }
+    }
+  }
+}

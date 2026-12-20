@@ -1,0 +1,10 @@
+.build/
+.DS_Store
+__pycache__/
+*.py[cod]
+history.json
+preferences.json
+*.sqlite*
+*.jsonl
+test-results/
+recap-notes.json

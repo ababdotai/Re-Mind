@@ -1,0 +1,934 @@
+/* The same four destinations and one primary action stay visible across views. */
+html {
+  scroll-padding-top: calc(var(--head) + 12px);
+}
+.mast {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 16;
+}
+.headbar {
+  height: 100%;
+  gap: clamp(24px, 4.2vw, 77px);
+}
+#pages,
+#moment,
+#periodList,
+.periodMeta,
+#resumeLine,
+.lineLabel,
+#resumeLine a,
+.logTitle,
+#writeMemo,
+.quickHead,
+.quickHead > div,
+.quickSource,
+.quickActions,
+.quickActions > a,
+.quickActions > button,
+.quickOld,
+#quickQuestion,
+.momentSwitch,
+.momentRow {
+  display: flex;
+  align-items: center;
+}
+#pages {
+  align-self: stretch;
+  gap: clamp(18px, 2.1vw, 36px);
+}
+#pages button {
+  height: 100%;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sub);
+  position: relative;
+  letter-spacing: 0.015em;
+  min-width: 62px;
+}
+#pages button:hover,
+#moment:hover {
+  color: var(--ink);
+}
+#pages button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 630;
+}
+#pages [aria-current]:after {
+  content: '';
+  height: 4px;
+  position: absolute;
+  bottom: 1px;
+  left: -2%;
+  width: 104%;
+  background: var(--pencil);
+  clip-path: polygon(0 39%, 42% 0, 79% 23%, 100% 12%, 99% 86%, 65% 98%, 29% 66%, 0 100%);
+}
+#moment {
+  gap: 6px;
+  font-size: 14px;
+  color: var(--sub);
+  border-radius: 7px;
+  padding: 6px 9px;
+  min-height: 38px;
+}
+#moment:hover {
+  background: var(--soft);
+}
+#moment svg {
+  width: 18px;
+}
+#recapNow {
+  margin-left: 9px;
+  gap: 8px;
+  min-height: 39px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.tools #recapNow:hover {
+  color: var(--inv);
+  opacity: 1;
+  background: color-mix(in srgb, var(--deep) 90%, var(--inv));
+}
+#recapNow kbd {
+  font-size: 12px;
+  margin-left: 3px;
+  letter-spacing: 0.01em;
+}
+#recapNow .icon {
+  width: 19px;
+  stroke-width: 2;
+}
+#recapNow.pending:after {
+  background: var(--mark);
+  top: 3px;
+  right: 4px;
+}
+#folio {
+  padding-top: clamp(27px, 4.3vh, 55px);
+}
+.folioTitle {
+  margin-bottom: clamp(20px, 3.7vh, 46px);
+}
+.headingGroup {
+  display: block;
+}
+.periodMeta {
+  gap: 15px;
+  margin-top: 8px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+#periodDates,
+#recapSources {
+  font-size: 14px;
+  letter-spacing: 0.005em;
+}
+#recapSources {
+  gap: 7px;
+  min-height: 24px;
+}
+#recapSources i {
+  width: 6px;
+  height: 6px;
+}
+#periodList,
+#spans,
+#periods,
+#logperiods,
+#emptySpans {
+  color: var(--sub);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  box-shadow: none;
+}
+#periodList button,
+#spans button,
+#periods button,
+#logperiods button,
+#emptySpans button {
+  min-height: 35px;
+  padding: 4px clamp(9px, 1.02vw, 16px);
+  font-size: 14px;
+  font-weight: 480;
+  color: var(--sub);
+  border-radius: 5px;
+  white-space: nowrap;
+  position: relative;
+}
+#periodList button:hover,
+#spans button:hover,
+#periods button:hover,
+#logperiods button:hover,
+#emptySpans button:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+#periodList [aria-pressed='true'],
+#spans [aria-pressed='true'],
+#periods [aria-pressed='true'],
+#logperiods [aria-pressed='true'],
+#emptySpans [aria-pressed='true'] {
+  color: var(--inv);
+  background: var(--deep);
+  font-weight: 600;
+  box-shadow: none;
+}
+#periodList [aria-pressed='true']:hover,
+#spans [aria-pressed='true']:hover,
+#periods [aria-pressed='true']:hover,
+#logperiods [aria-pressed='true']:hover,
+#emptySpans [aria-pressed='true']:hover {
+  color: var(--inv);
+  background: var(--deep);
+}
+#resumeLine {
+  min-height: 51px;
+  gap: 11px;
+  margin: 0 0 23px;
+  padding: 10px 15px;
+  background: color-mix(in srgb, var(--wash) 64%, transparent);
+  border-radius: 4px;
+  min-width: 0;
+  color: var(--deep);
+  font-size: 14px;
+}
+#resumeLine .lineLabel {
+  white-space: nowrap;
+  gap: 7px;
+  color: var(--r);
+  font-weight: 550;
+}
+#lastDetails {
+  font-weight: 510;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  min-width: 0;
+}
+#lastDetails:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#resumeLine a {
+  gap: 3px;
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--r);
+}
+#resumeLine a svg {
+  width: 16px;
+}
+.summaryBtn {
+  min-height: clamp(76px, 10.1vh, 100px);
+  padding-block: 12px;
+}
+#tPlay {
+  width: auto;
+  padding: 0 12px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#tPlay:not(:disabled):hover {
+  background: var(--deep);
+  color: var(--inv);
+}
+#tPlay .icon {
+  width: 14px;
+  height: 14px;
+}
+.logTitle {
+  gap: 24px;
+}
+#writeMemo {
+  gap: 6px;
+  padding: 7px 13px;
+  font-size: 14px;
+  color: var(--r);
+  background: var(--wash);
+  border-radius: 6px;
+  font-weight: 530;
+}
+#writeMemo:hover {
+  color: var(--ink);
+}
+#writeMemo svg {
+  width: 16px;
+}
+#space #spans button,
+#space #periods button {
+  min-height: 31px;
+  font-size: 13px;
+  padding-inline: clamp(7px, 0.83vw, 12px);
+}
+#space .toolsline,
+#space .mapbar {
+  gap: 10px;
+}
+#space .mapbar {
+  flex-wrap: wrap;
+}
+#space #figures {
+  white-space: nowrap;
+}
+#space .mapfoot {
+  padding-block: 5px;
+}
+#space #peek .icon {
+  width: 14px;
+}
+#space #peek {
+  min-width: 84px;
+}
+#detail .aboutMind {
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0 14px;
+  margin-bottom: 10px;
+}
+.aboutMind b {
+  font: 600 16px/1.55 var(--serif);
+  color: var(--deep);
+}
+#detail .aboutMind p {
+  color: var(--sub);
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+.momentSwitch,
+.momentRow {
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.momentSwitch {
+  padding: 2px 3px 20px 0;
+  font-weight: 630;
+  font-size: 16px;
+}
+.momentSwitch small {
+  display: block;
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.momentList {
+  padding-bottom: 9px;
+}
+.momentRow {
+  padding-right: 3px;
+}
+.momentRow button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  align-items: center;
+  text-align: left;
+  flex: 1;
+  padding: 16px 0;
+}
+.momentRow button strong {
+  font-size: 16px;
+  font-weight: 570;
+}
+.momentRow button span {
+  font-size: 13px;
+  grid-area: 2/1;
+  color: var(--sub);
+}
+.momentRow button small {
+  grid-area: 1/2/3/3;
+  white-space: nowrap;
+}
+.momentRow small .icon {
+  width: 14px;
+}
+.momentRow button:hover strong,
+.momentRow button:hover small {
+  color: var(--pencil);
+}
+.momentRow input,
+.momentSwitch input {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--r);
+  flex-shrink: 0;
+}
+.momentHelp {
+  line-height: 1.7;
+}
+#quick {
+  max-width: min(94vw, 624px);
+  background: var(--paper);
+  border-radius: 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#quick::backdrop {
+  background: #15211d54;
+  backdrop-filter: blur(4px);
+}
+.quickHead {
+  gap: 12px;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+  padding: 16px 19px 16px 29px;
+  border-bottom: 1px solid var(--line);
+}
+.quickHead > div {
+  gap: 15px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.quickHead h2 {
+  font: 700 24px/1.25 var(--serif);
+  white-space: nowrap;
+}
+#quickWhen,
+.quickSource time,
+.recentLine time {
+  font-size: 13px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+#quickBody {
+  padding: 23px 30px 28px;
+}
+#quickBody p,
+.quickLead .oldReply,
+#quickBody h3 {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#quickBody .quickAlert {
+  color: var(--pencil);
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.quickSource {
+  font-size: 14px;
+  gap: 14px;
+}
+.quickSource > span {
+  font-weight: 550;
+  color: var(--t);
+}
+#quick .quickLead h3 {
+  font: 650 24px/1.5 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 9px 0;
+}
+.quickLead p,
+.quickLead .oldReply,
+#quickReply {
+  font-size: 15px;
+  color: var(--faint-ink);
+  line-height: 1.72;
+}
+.quickLead .oldReply .oldReply {
+  margin-top: 4px;
+}
+.quickActions {
+  margin-top: 18px;
+  gap: 20px;
+}
+.quickActions a,
+.quickActions button {
+  gap: 7px;
+  font-size: 14px;
+  min-height: 39px;
+  border-radius: 6px;
+}
+.quickActions a {
+  background: var(--deep);
+  color: var(--inv);
+  padding: 8px 16px;
+  font-weight: 550;
+}
+.quickActions a:hover {
+  opacity: 0.88;
+  text-decoration: none;
+}
+.quickActions button {
+  color: var(--sub);
+}
+.quickActions button:hover {
+  color: var(--pencil);
+}
+.quickActions svg {
+  width: 16px;
+}
+.quickMemo {
+  margin: 12px 0;
+  color: var(--r);
+  font: 18px/1.5 var(--hand);
+}
+#quickBody h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--sub);
+}
+.recentWork {
+  padding-top: 17px;
+  margin-top: 23px;
+  border-top: 1px solid var(--line);
+}
+.recentWork h4 {
+  margin-bottom: 3px;
+}
+.recentLine {
+  display: grid;
+  grid-template-columns: 49px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  text-align: left;
+  font-size: 14px;
+}
+.recentLine > span {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.recentLine b {
+  font-weight: 550;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  max-width: 55%;
+}
+.recentLine > span > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sub);
+  min-width: 0;
+  font-size: 13px;
+}
+.recentLine svg {
+  color: var(--sub);
+  width: 15px;
+}
+.recentLine:hover b,
+.recentLine:hover svg {
+  color: var(--pencil);
+}
+.recentLine:hover {
+  text-decoration: none;
+}
+.quickOld {
+  justify-content: space-between;
+  gap: 13px;
+  padding: 18px 20px;
+  background: color-mix(in srgb, var(--mark) 20%, var(--bg));
+  border-radius: 4px;
+  margin-top: 18px;
+}
+#quick .quickOld h4 {
+  color: var(--pencil);
+  font: 600 17px/1.5 var(--hand);
+}
+#quick .quickOld h4 span {
+  font: normal 12px/1.5 var(--face);
+  color: var(--sub);
+}
+.quickOld h3 {
+  font: 650 19px/1.5 var(--serif);
+  margin-top: 6px;
+}
+.quickOld p {
+  font-size: 14px;
+  margin-top: 6px;
+  color: var(--faint-ink);
+}
+#quickQuestion,
+.quickOld a {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  gap: 4px;
+  min-height: 38px;
+  color: var(--deep);
+}
+#quickQuestion:hover {
+  color: var(--pencil);
+}
+.quickEmpty h3 {
+  font-size: 19px;
+  margin-bottom: 13px;
+}
+@media (max-width: 1160px) {
+  .headbar {
+    gap: 28px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  #recapNow kbd {
+    display: none;
+  }
+  #space #spans button,
+  #space #periods button {
+    padding-inline: 7px;
+    font-size: 12.5px;
+  }
+  #periodList button,
+  #logperiods button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .logTitle {
+    gap: 12px;
+  }
+  .quickHead > div {
+    row-gap: 4px;
+  }
+}
+@media (max-width: 1010px) {
+  #pages {
+    gap: 16px;
+  }
+  #pages button {
+    font-size: 14px;
+    min-width: 56px;
+  }
+  #home {
+    font-size: 24px;
+  }
+  .headbar {
+    gap: 23px;
+  }
+  .tools {
+    gap: 1px;
+  }
+  #recapNow {
+    margin-left: 5px;
+  }
+  .tools #find,
+  .tools .square {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+  #periodList button,
+  #logperiods button {
+    padding-inline: 9px;
+  }
+  #space #spans button,
+  #space #periods button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #space #periodStat,
+  #space #figures {
+    font-size: 12px;
+  }
+  #resumeLine {
+    gap: 8px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  #resumeLine .lineLabel svg {
+    display: none;
+  }
+  .summaryBtn {
+    padding-block: 10px;
+  }
+}
+@media (max-height: 760px) {
+  #folio {
+    padding-top: 20px;
+    padding-bottom: 28px;
+  }
+  .folioTitle {
+    margin-bottom: 17px;
+  }
+  .periodMeta {
+    margin-top: 4px;
+  }
+  #resumeLine {
+    margin-bottom: 14px;
+    min-height: 42px;
+    padding-block: 6px;
+  }
+  .summaryBtn {
+    min-height: 72px;
+    padding-block: 8px;
+  }
+  #quick {
+    max-height: 94dvh;
+  }
+  #quickBody {
+    padding-block: 18px;
+  }
+  .quickHead {
+    padding-block: 11px;
+  }
+  .recentWork {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .quickOld {
+    margin-top: 13px;
+    padding-block: 15px;
+  }
+}
+@media (max-width: 860px) {
+  :root {
+    --head: 106px;
+  }
+  .headbar {
+    width: var(--measure);
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .headbar #pages {
+    order: 3;
+    flex-basis: 100%;
+    height: 44px;
+    justify-content: space-between;
+  }
+  #periodList button,
+  #logperiods button {
+    padding-inline: 8px;
+    font-size: 12.5px;
+  }
+  #periodDates,
+  #recapSources {
+    font-size: 13px;
+  }
+  #recapNow {
+    padding: 6px 10px;
+    min-height: 36px;
+  }
+  #periodList {
+    flex-shrink: 1;
+  }
+  .folioTitle {
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .periodMeta {
+    gap: 11px;
+  }
+}
+@media (max-width: 650px) {
+  #periodList,
+  #spans,
+  #periods,
+  #logperiods,
+  #emptySpans {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  #periodList button,
+  #space #spans button,
+  #space #periods button,
+  #logperiods button,
+  #emptySpans button {
+    flex: 1 0 auto;
+    padding: 4px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #moment span,
+  #recapNow svg {
+    display: none;
+  }
+  #moment {
+    padding: 6px;
+  }
+  #pages {
+    gap: 6px;
+  }
+  #space .toolsline,
+  #space .mapbar {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-top: 8px;
+  }
+  #resumeLine {
+    flex-wrap: wrap;
+    gap: 6px 9px;
+    margin-bottom: 19px;
+    padding: 10px 13px;
+  }
+  #lastDetails {
+    order: 3;
+    flex-basis: 100%;
+  }
+  #quickBody {
+    padding: 16px 18px 20px;
+  }
+  .quickHead {
+    padding: 11px 11px 11px 18px;
+  }
+  .quickHead > div {
+    gap: 4px 12px;
+  }
+  #quick .quickLead h3 {
+    font-size: 20px;
+  }
+  .quickOld {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 13px 16px;
+  }
+  .recentLine {
+    min-height: 44px;
+    grid-template-columns: 41px minmax(0, 1fr) 15px;
+  }
+  .recentLine > span > span {
+    display: none;
+  }
+  .recentLine b {
+    max-width: 100%;
+  }
+  .logTitle {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 380px) {
+  #home svg {
+    display: none;
+  }
+  .tools .square,
+  .tools #find,
+  #moment {
+    min-width: 30px;
+    width: 30px;
+  }
+  #recapNow {
+    font-size: 13px;
+    min-height: 36px;
+    margin-left: 1px;
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+#quickPeriod {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: 12px;
+}
+#quick #quickPeriod:hover {
+  color: var(--pencil);
+}
+#quick {
+  scroll-padding-top: 76px;
+}
+@media (max-width: 620px) {
+  #periodList,
+  #spans,
+  #periods,
+  #logperiods,
+  #emptySpans {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0;
+    max-width: 100%;
+  }
+  #periodList button,
+  #space #spans button,
+  #space #periods button,
+  #logperiods button,
+  #emptySpans button {
+    grid-column: span 3;
+    min-height: 36px;
+    min-width: 0;
+  }
+  #periodList button:nth-child(n + 5),
+  #space #spans button:nth-child(n + 5),
+  #space #periods button:nth-child(n + 5),
+  #logperiods button:nth-child(n + 5),
+  #emptySpans button:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  #periodList:has([data-special]) button:nth-child(n + 5) {
+    grid-column: span 3;
+  }
+  #recapNow {
+    min-height: 40px;
+  }
+  .headingGroup .periodMeta {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .quickHead {
+    gap: 6px;
+  }
+  #quickTitle {
+    font-size: 21px;
+  }
+  #quickWhen {
+    font-size: 12px;
+  }
+}
+@media (max-width: 860px) and (pointer: coarse) {
+  #periodList button,
+  #space #spans button,
+  #space #periods button,
+  #logperiods button,
+  #emptySpans button,
+  .quickActions a,
+  .quickActions button,
+  #pages button,
+  .tools .square,
+  #moment,
+  #recapNow {
+    min-height: 44px;
+  }
+  .tools .square,
+  .tools #find,
+  #moment {
+    width: 44px;
+  }
+}
+@media (max-width: 360px) and (pointer: coarse) {
+  #home {
+    font-size: 19px;
+  }
+  .tools .square,
+  .tools #find,
+  #moment {
+    width: 40px;
+  }
+}

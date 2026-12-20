@@ -1,0 +1,670 @@
+/* Re:Mind — the front page is a short reading list. Maps have their own canvas. */
+:root {
+  --head: 66px;
+  --measure: min(1100px, 88vw);
+  --faint-ink: color-mix(in srgb, var(--ink) 76%, var(--bg));
+  --page-edge: color-mix(in srgb, var(--sub) 22%, transparent);
+}
+.mast {
+  height: var(--head);
+  padding: 0;
+  display: flex;
+  z-index: 12;
+}
+.headbar,
+.folioTitle,
+.headingGroup,
+#recapSources,
+.indexLine,
+.digestModes,
+.digestModes button,
+#sortRows,
+#moreTopics,
+.paperActions,
+.paperActions button,
+.taskActions {
+  display: flex;
+  align-items: center;
+}
+.headbar {
+  width: var(--measure);
+  margin: auto;
+  gap: 19px;
+  justify-content: flex-start;
+}
+#home {
+  font:
+    700 26px/1 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.05em;
+  gap: 8px;
+  white-space: nowrap;
+  height: 44px;
+}
+#home b {
+  color: var(--pencil);
+  margin-inline: 1px;
+}
+#home svg {
+  width: 35px;
+  height: 35px;
+  stroke-width: 3.2;
+  transform: rotate(-4deg);
+}
+.tools {
+  margin-left: auto;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tools .square {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+}
+.tools .square svg {
+  width: 18px;
+  height: 18px;
+}
+#folio {
+  width: var(--measure);
+  margin: 0 auto;
+  padding: clamp(35px, 6vh, 72px) 0 48px;
+}
+.folioTitle,
+.indexLine {
+  justify-content: space-between;
+  gap: 10px;
+}
+.folioTitle {
+  margin: 0 0 clamp(28px, 4.7vh, 56px);
+}
+#periodTitle {
+  font: 700 clamp(32px, 3.2vw, 42px) / 1.25 var(--serif);
+  letter-spacing: -0.045em;
+}
+#periodDates {
+  font-size: 15px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+#recapSources {
+  font-size: 14px;
+  color: var(--sub);
+  min-height: 36px;
+  gap: 10px;
+}
+#recapSources i {
+  width: 7px;
+  height: 7px;
+  background: var(--r);
+  border-radius: 50%;
+}
+#recapSources:hover {
+  color: var(--ink);
+}
+#recapAlert {
+  color: var(--pencil);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(285px, 30%);
+  column-gap: 6.7%;
+  align-items: start;
+}
+.spread.noQuestion {
+  grid-template-columns: minmax(0, 1fr);
+}
+#digest {
+  min-width: 0;
+}
+.indexLine {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.digestModes {
+  gap: 32px;
+}
+.digestModes button {
+  font-size: 17px;
+  font-weight: 500;
+  gap: 9px;
+  position: relative;
+  padding: 0 0 12px;
+  line-height: 1.8;
+  color: var(--sub);
+}
+.digestModes button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.digestModes button:hover {
+  color: var(--pencil);
+}
+.digestModes button span {
+  font: 400 14px/1.4 var(--mono);
+  color: var(--sub);
+}
+.digestModes button[aria-pressed='true'] span {
+  color: var(--pencil);
+}
+.digestModes button[aria-pressed='true']:after,
+.paperNote em:after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  bottom: -2px;
+  width: 106%;
+  height: 5px;
+  background: var(--pencil);
+  clip-path: polygon(0 35%, 29% 15%, 60% 4%, 97% 12%, 100% 59%, 68% 54%, 42% 69%, 3% 100%);
+}
+#sortRows {
+  font-size: 13px;
+  gap: 6px;
+  color: var(--sub);
+  padding: 0 0 10px;
+  min-height: 36px;
+}
+#sortRows svg {
+  width: 16px;
+}
+#sortRows:hover,
+#moreTopics:hover,
+.paperActions button:hover,
+.memoLine:hover {
+  color: var(--pencil);
+}
+.digestEntry {
+  border-bottom: 1px solid var(--line);
+}
+.summaryBtn {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto 16px;
+  width: 100%;
+  align-items: center;
+  column-gap: 15px;
+  min-height: clamp(88px, 11.5vh, 110px);
+  text-align: left;
+  padding: 15px 0;
+}
+.entryArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.entryArt .sketch {
+  display: block;
+  width: 41px;
+  height: 41px;
+  transform: rotate(-3deg);
+}
+.digestEntry:nth-child(even) .sketch {
+  transform: rotate(3deg);
+}
+.entryCopy {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  line-height: 1.46;
+}
+.entryCopy strong {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.002em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entrySummary {
+  font-size: 14.5px;
+  color: var(--sub);
+  line-height: 1.62;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.summaryBtn small {
+  font-size: 13px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.summaryBtn > .icon {
+  color: var(--sub);
+  width: 16px;
+  transition: transform 0.16s;
+}
+.summaryBtn:hover strong,
+.expanded .summaryBtn strong,
+.summaryBtn:hover > .icon {
+  color: var(--t);
+}
+.summaryBtn[aria-expanded='true'] > .icon {
+  transform: rotate(-180deg);
+}
+.taskList {
+  margin: 0 1px 17px 60px;
+  border-left: 2px solid color-mix(in srgb, var(--t) 32%, transparent);
+  padding-left: 14px;
+}
+.taskList button,
+.sourceLine {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  text-align: left;
+  font-size: 15px;
+}
+.taskList button:hover,
+.sourceLine:hover {
+  color: var(--pencil);
+}
+.taskList svg,
+.sourceLine svg {
+  width: 15px;
+}
+.taskList time,
+.sourceLine time {
+  color: var(--sub);
+  font: 12px var(--mono);
+}
+#moreTopics {
+  gap: 6px;
+  height: 40px;
+  margin: 10px auto auto;
+  color: var(--sub);
+  font-size: 14px;
+  justify-content: center;
+}
+#moreTopics svg {
+  width: 15px;
+}
+.emptyDigest {
+  padding: 60px 0;
+  text-align: center;
+}
+.emptyDigest h2 {
+  font-size: 23px;
+  margin-bottom: 15px;
+}
+#marginNote {
+  margin-top: 2px;
+  position: relative;
+  min-width: 0;
+}
+.paperNote {
+  position: relative;
+  background-color: color-mix(in srgb, var(--mark) 14%, var(--bg));
+  --grid: color-mix(in srgb, var(--ink) 4%, transparent);
+  background-image:
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(180deg, var(--grid) 1px, transparent 1px);
+  background-position: center 6px;
+  background-size: 19px 19px;
+  padding: 28px clamp(23px, 2.5vw, 34px) 32px;
+  box-shadow:
+    inset 0 0 0 1px var(--page-edge),
+    0 2px 2px #54350809,
+    0 6px 16px #54350806;
+  border-radius: 3px 3px 15px 3px;
+}
+.paperNote:before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 27px;
+  width: 21px;
+  height: 45px;
+  transform: rotate(2deg);
+  background: var(--pencil);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+.noteKicker {
+  font: 600 19px/1.35 var(--hand);
+  color: var(--pencil);
+  letter-spacing: 0.05em;
+}
+.questionTopic {
+  margin: 31px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--sub);
+}
+.paperNote h2 {
+  font: 700 clamp(24px, 2.23vw, 30px) / 1.43 var(--serif);
+  letter-spacing: -0.035em;
+}
+.paperNote em {
+  position: relative;
+  font-style: normal;
+  display: inline-block;
+  isolation: isolate;
+}
+.paperNote em:after {
+  left: -1%;
+  bottom: 2px;
+  height: 14px;
+  width: 99%;
+  z-index: -1;
+  background: color-mix(in srgb, var(--mark) 90%, transparent);
+  clip-path: polygon(1% 21%, 36% 11%, 91% 0, 99% 14%, 100% 80%, 58% 83%, 6% 100%, 0 79%);
+}
+.paperNote p {
+  color: var(--faint-ink);
+  font-size: 15px;
+  line-height: 1.85;
+  margin: 19px 0 14px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#noteRoute {
+  display: block;
+  width: 100%;
+  margin: 18px 0 25px;
+  color: var(--pencil);
+  text-align: left;
+}
+#noteRoute .trail {
+  width: 100%;
+  display: block;
+  margin-bottom: 5px;
+}
+#noteRoute span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+#noteRoute span .icon {
+  width: 14px;
+}
+#noteRoute:hover span {
+  color: var(--pencil);
+}
+#resumeQuestion {
+  border-radius: 6px;
+  font-weight: 500;
+  gap: 13px;
+  padding: 10px 19px;
+}
+.paperActions {
+  justify-content: space-between;
+  gap: 14px;
+  margin: 11px 3px 0;
+}
+.paperActions button {
+  color: var(--sub);
+  font-size: 13px;
+  gap: 6px;
+  min-height: 36px;
+}
+.paperActions svg {
+  width: 14px;
+}
+.memoLine {
+  display: flex;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 18px 2px;
+  border-top: 1px dashed var(--line);
+  margin-top: 18px;
+}
+.memoLine span {
+  display: grid;
+  gap: 5px;
+  font: 18px/1.5 var(--hand);
+}
+.memoLine small {
+  font: 13px/1.3 var(--face);
+}
+.memoLine svg {
+  color: var(--sub);
+}
+
+#detail .taskMeta {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 2px 0 6px;
+}
+.taskOutcome {
+  font: 600 20px/1.65 var(--serif);
+  padding: 10px 0 5px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.taskDetail h3 {
+  margin: 19px 0 9px;
+  font-size: 15px;
+}
+#detailReply {
+  border-left: 2px solid var(--pencil);
+  padding: 4px 12px;
+  font-size: 15px;
+  color: var(--sub);
+  -webkit-user-select: text;
+  user-select: text;
+}
+#detailReply .oldReply {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--faint-ink);
+}
+#taskEvidence {
+  margin: 22px 0;
+  border-block: 1px solid var(--line);
+  padding: 11px 0;
+}
+#taskEvidence summary {
+  color: var(--sub);
+  cursor: pointer;
+  font-size: 14px;
+}
+.sourceLine {
+  font-size: 14px;
+}
+.taskActions {
+  gap: 18px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.taskActions a .icon {
+  width: 15px;
+}
+#taskPin {
+  margin-left: auto;
+}
+.resultline [data-taskhit] {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+}
+.resultline .icon {
+  width: 15px;
+}
+@media (max-width: 1100px) {
+  :root {
+    --measure: 92vw;
+  }
+  .spread {
+    column-gap: 4.5%;
+  }
+  .summaryBtn {
+    grid-template-columns: 38px minmax(0, 1fr) auto 16px;
+    column-gap: 11px;
+  }
+  .entryArt .sketch {
+    width: 36px;
+    height: 36px;
+  }
+  .entryCopy strong {
+    font-size: 17px;
+  }
+  .entrySummary {
+    font-size: 14px;
+  }
+  .taskList {
+    margin-left: 48px;
+  }
+}
+@media (max-height: 760px) {
+  :root {
+    --head: 58px;
+  }
+  #folio {
+    padding: 24px 0 30px;
+  }
+  .folioTitle {
+    margin-bottom: 22px;
+  }
+  #periodTitle {
+    font-size: 33px;
+  }
+  .summaryBtn {
+    min-height: 76px;
+    padding-block: 10px;
+  }
+  .entryCopy {
+    gap: 4px;
+  }
+  .paperNote {
+    padding-block: 21px 24px;
+  }
+  .questionTopic {
+    margin-top: 22px;
+  }
+  #noteRoute {
+    margin: 14px 0 18px;
+  }
+}
+@media (max-width: 840px) {
+  :root {
+    --head: 58px;
+    --measure: min(92vw, 660px);
+  }
+  .spread {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+  #marginNote {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+  .headingGroup {
+    gap: 13px;
+  }
+  .tools .square {
+    width: 34px;
+  }
+  .tools {
+    gap: 2px;
+  }
+  #periodDates {
+    font-size: 14px;
+  }
+}
+@media (max-width: 650px) {
+  :root {
+    --measure: 91vw;
+  }
+  .mast {
+    flex-direction: row;
+  }
+  .headbar {
+    width: var(--measure);
+    gap: 7px;
+  }
+  #home {
+    font-size: 22px;
+    gap: 5px;
+  }
+  #home svg {
+    width: 26px;
+    height: 26px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .tools .square {
+    width: 33px;
+  }
+  #folio {
+    padding: 28px 0;
+  }
+  .folioTitle {
+    margin-bottom: 23px;
+    align-items: flex-start;
+  }
+  .headingGroup {
+    flex-direction: column;
+    gap: 6px;
+  }
+  #periodTitle {
+    font-size: 31px;
+  }
+  #recapSources {
+    font-size: 12px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .digestModes {
+    gap: 21px;
+  }
+  .summaryBtn {
+    min-height: 88px;
+    grid-template-columns: 33px minmax(0, 1fr) 15px;
+    gap: 4px 9px;
+    text-align: left;
+    padding-block: 14px;
+  }
+  .entryCopy {
+    display: contents;
+  }
+  .entryCopy strong {
+    grid-area: 1/2;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .entrySummary {
+    grid-area: 2/2/3/4;
+    font-size: 13.5px;
+  }
+  .entryArt {
+    grid-area: 1/1/3/2;
+    align-self: start;
+  }
+  .summaryBtn small {
+    display: none;
+  }
+  .summaryBtn > .icon {
+    grid-area: 1/3;
+  }
+  .taskList {
+    margin-left: 35px;
+    padding-left: 9px;
+  }
+  .taskList button,
+  .sourceLine {
+    font-size: 14px;
+    gap: 8px;
+  }
+  #noteRoute {
+    max-width: 270px;
+  }
+  .taskActions {
+    gap: 12px;
+  }
+  #taskPin {
+    margin-left: 0;
+  }
+}

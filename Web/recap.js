@@ -1,0 +1,87 @@
+'use strict'
+
+// Fetch the exact turn only while its row is visible. Never reuse an excerpt
+// across different cutoffs, or attach a late reply to a recycled row.
+let replyTicket = 0
+const snippetQueue = new WeakMap()
+const snippetObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    const record = snippetQueue.get(entry.target)
+    if (!entry.isIntersecting || !record || !entry.target.isConnected) continue
+    snippetObserver.unobserve(entry.target)
+    snippetQueue.delete(entry.target)
+    const ticket = ++replyTicket
+    entry.target.dataset.reply = String(ticket)
+    send('reply', { uid: record.uid, ticket, until: record.until })
+  }
+})
+function requestSnippet(record, holder, until, prefix = '') {
+  if (!native || !holder) return
+  holder.dataset.prefix = prefix
+  snippetQueue.set(holder, { uid: record.uid, until })
+  snippetObserver.observe(holder)
+}
+function requestReply(record, holder, until = clockNow) {
+  if (!native || !holder) return
+  const note = document.createElement('span')
+  note.className = 'oldReply'
+  note.dataset.reply = String(++replyTicket)
+  note.textContent = '正在核对原会话…'
+  holder.append(note)
+  send('reply', { uid: record.uid, ticket: replyTicket, until })
+  setTimeout(() => {
+    if (note.isConnected && note.dataset.reply) note.textContent = '暂时无法读取，请打开原会话查看。'
+  }, 7000)
+}
+function showReply(result) {
+  if (!Number.isInteger(result.ticket)) return
+  const host = document.querySelector('[data-reply="' + result.ticket + '"]')
+  if (!host) return
+  delete host.dataset.reply
+  if (host.classList.contains('entrySummary')) {
+    if (result.status === 'answered' && result.text) {
+      host.textContent = host.dataset.prefix + '原回复 · ' + result.text
+      host.title = host.textContent
+    }
+    return
+  }
+  if (host._previous && ['pending', 'stopped', 'missing'].includes(result.status)) {
+    host.textContent =
+      result.status === 'pending'
+        ? '当前讨论还在进行。'
+        : result.status === 'stopped'
+          ? '这一轮中断了。'
+          : '未匹配到这一轮的回复。'
+    const prior = document.createElement('span')
+    host.append(prior)
+    requestReply(host._previous, prior, host._cut)
+    prior.firstChild.dataset.preceding = 'true'
+    return
+  }
+  if (host.dataset.preceding && result.status !== 'answered') {
+    host.remove()
+    return
+  }
+  const next =
+    result.status === 'answered'
+      ? (host.dataset.preceding ? '上一轮回复 · ' : '原回复摘录 · ') +
+        fullStamp(result.time) +
+        '　' +
+        result.text
+      : result.status === 'pending'
+        ? '这一轮暂未看到最终回复。'
+        : result.status === 'stopped'
+          ? '这一轮在 ' + fullStamp(result.time) + ' 中断。'
+          : '没有匹配到这次提问的最终回复。'
+  host.textContent = next
+}
+function replyDetail(r) {
+  show(
+    '当时说到了哪一步？',
+    '<p>' +
+      esc(fullStamp(r.t) + '　' + r.topic + ' · ' + r.intent) +
+      '</p><div id="replyArea"></div><p class="note">节选自这轮的最终回复，可能写在本次提问之后。进度和结论以原会话及当前产物为准。</p>' +
+      link(r.id),
+  )
+  requestReply(r, $('replyArea'))
+}
