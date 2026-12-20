@@ -54,19 +54,25 @@ struct Snapshot: Codable {
   let now: Int
   var entries: [Event]
   let stories: [Reflection]
-  var warning: String?
+  var warning: [String: String]?
   var unmatched: Int? = nil
   var catalog: RecapCatalog? = nil
 }
 
-enum LocalError: LocalizedError {
+enum LocalError: Error {
   case unavailable, changed, busy
-  var errorDescription: String? {
-    switch self {
-    case .unavailable: return "未找到本机 Codex 历史库，请检查数据来源。"
-    case .changed: return "Codex 的本地索引格式发生了变化。"
-    case .busy: return "本地索引正在更新，请稍后刷新。"
+  // The same read may still be on screen when the interface language changes.
+  static func warning(_ error: Error, _ zh: String, _ en: String) -> [String: String] {
+    let detail: (String, String)
+    switch error as? LocalError {
+    case .unavailable:
+      detail = ("未找到本机 Codex 历史库，请检查数据来源。", "No local Codex history found. Check your sources.")
+    case .changed:
+      detail = ("Codex 的本地索引格式发生了变化。", "The format of the local Codex index has changed.")
+    case .busy: detail = ("本地索引正在更新，请稍后刷新。", "The local index is busy. Refresh in a moment.")
+    case nil: detail = ("未能读取本地记录。", "Could not read local entries.")
     }
+    return ["zh": detail.0 + zh, "en": detail.1 + " " + en]
   }
 }
 

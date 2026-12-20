@@ -13,7 +13,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center">macOS 14+ &nbsp; · &nbsp; Codex desktop &amp; CLI &nbsp; · &nbsp; On-device &nbsp; · &nbsp; Simplified Chinese UI</p>
+<p align="center">macOS 14+ &nbsp; · &nbsp; Codex desktop &amp; CLI &nbsp; · &nbsp; On-device &nbsp; · &nbsp; English &amp; Simplified Chinese</p>
 
 ## ☕ Monday morning. Which chat was it?
 
@@ -23,7 +23,7 @@ By Friday, all four routes in your walking app opened in airplane mode. But buri
 
 Eight Codex conversations later, it’s easy to remember that the map works and forget to test the wrong turn.
 
-Re:Mind groups your conversations by **topic and task**. The weekly recap puts Friday’s result beside Tuesday’s question. Click **接着做** to reopen the latest thread, or **继续这个问题** to draft a follow-up to the earlier one.
+Re:Mind groups your conversations by **topic and task**. The weekly recap puts Friday’s result beside Tuesday’s question. Click **Resume** to reopen the latest thread, or **Follow up** to draft a follow-up to the earlier one.
 
 <img src="screenshots/week-en.png" alt="Weekly recap grouping eight Codex conversations into five topics. A note beside Offline maps brings back Tuesday’s question about a wrong turn." width="100%" />
 
@@ -32,21 +32,21 @@ Re:Mind groups your conversations by **topic and task**. The weekly recap puts F
 When you wake your Mac or switch back to Codex, a short label can appear beside the handwritten **R** in the menu bar. Click it when you’re ready.
 
 - **Monday morning.** Revisit the past week. On other mornings, catch up on the last day you used Codex.
-- **After lunch or a long break.** Pick up the last stretch of conversation. Choose which reminders to see under **主动提醒**.
-- **Any time.** Click **立即回顾** or press <kbd>⌘</kbd> <kbd>R</kbd> in Re:Mind. See your latest task, other recent work and a question worth revisiting. Press Esc to return to your place.
+- **After lunch or a long break.** Pick up the last stretch of conversation. Choose which reminders to see under **Reminders**.
+- **Any time.** Click **Recap now** or press <kbd>⌘</kbd> <kbd>R</kbd> in Re:Mind. See your latest task, other recent work and a question worth revisiting. Press Esc to return to your place.
 
 <p align="center">
-  <img src="screenshots/now-en.png" width="380" alt="Recap now shows the airplane mode test, three other topics and the question about rerouting." />
-  <img src="screenshots/reminders.png" width="380" alt="Reminder settings with separate switches and previews for Mondays, other mornings, afternoons and longer breaks." />
+  <img src="screenshots/now-en.png" width="391" alt="Recap now shows the airplane mode test, three other topics and the question about rerouting." />
+  <img src="screenshots/reminders-en.png" width="371" alt="Reminder settings with separate switches and previews for Mondays, other mornings, afternoons and longer breaks." />
 </p>
 
 ## 🗺️ See where your attention went
 
-At 10:06 on Tuesday you asked about the wrong turn. Six minutes later you were shortening voice prompts. The **time map** lets you replay those switches and see when you returned to the topic.
+At 10:06 on Tuesday you asked about the wrong turn. Six minutes later you were shortening voice prompts. The **Time map** lets you replay those switches and see when you returned to the topic.
 
-<img src="screenshots/time-en.png" alt="Time map tracing seven topic changes in 50 minutes. The offline detour question at 10:06 leads to audio prompts at 10:12." width="100%" />
+<img src="screenshots/time-en.png" alt="Time map in dark mode tracing seven topic changes in 50 minutes. The offline detour question at 10:06 leads to audio prompts at 10:12." width="100%" />
 
-Remember the subject but not the date? Open the **topic map** or press <kbd>⌘</kbd> <kbd>K</kbd>. In the **journal**, leave a note for next time.
+Remember the subject but not the date? Open the **Topic map** or press <kbd>⌘</kbd> <kbd>K</kbd>. In **Journal**, leave a note for next time.
 
 > Turn on airplane mode and deliberately miss the first turn.
 
@@ -61,7 +61,9 @@ cd Re-Mind
 open .build/ReMind.app
 ```
 
-Try **⌘R** for your first recap. To preview Monday morning, click **主动提醒 → 周一开工**. Close the window to keep Re:Mind in the menu bar. **⌘Q** quits the app and stops reminders.
+Click the **globe** in the toolbar to switch between English and Simplified Chinese. Click the **moon or sun** for dark or light mode. Re:Mind remembers both choices on this Mac and leaves your conversations as written.
+
+Try **⌘R** for your first recap. To preview Monday morning, click **Reminders → Monday morning**. Close the window to keep Re:Mind in the menu bar. **⌘Q** quits the app and stops reminders.
 
 ## 🔐 Your conversations stay on your Mac
 

@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id),
   all = (s) => [...document.querySelectorAll(s)]
 const icons = {
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>',
   bell: '<path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20c.8 1.7 3.2 1.7 4 0"/>',
   bellOff: '<path d="m3 3 18 18m-2-7v-4a7 7 0 0 0-10-6m-4 3v3c0 5-2 5-2 7h13m-6 3c.8 1.7 3.2 1.7 4 0"/>',
   return: '<path d="m9 3-6 6 6 5M3 9c7-1 17-3 18 4 1 6-5 7-12 7"/>',
@@ -58,18 +59,36 @@ function ic(id) {
 }
 all('[data-ic]').forEach((e) => (e.outerHTML = ic(e.dataset.ic)))
 const cats = {
-  r: '模型与实验',
-  i: '人机协作',
-  p: '产品创作',
-  w: '研究表达',
-  e: '设备与工具',
-  l: '阅读与评测',
-  a: '日常事务',
+  get r() {
+    return ui('模型与实验', 'Models')
+  },
+  get i() {
+    return ui('人机协作', 'AI work')
+  },
+  get p() {
+    return ui('产品创作', 'Products')
+  },
+  get w() {
+    return ui('研究表达', 'Writing')
+  },
+  get e() {
+    return ui('设备与工具', 'Devices')
+  },
+  get l() {
+    return ui('阅读与评测', 'Reading')
+  },
+  get a() {
+    return ui('日常事务', 'Personal')
+  },
 }
 const dot = (c) => '<i class="marker" style="--c:var(--' + c + ')" aria-hidden="true"></i>'
 const DAY = 86400
 const pad = (n) => String(n).padStart(2, '0'),
-  wd = (t) => '周' + '日一二三四五六'[new Date((t + 28800) * 1000).getUTCDay()]
+  wd = (t) =>
+    ui(
+      '周' + '日一二三四五六'[weekdayNumber(t)],
+      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekdayNumber(t)],
+    )
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 function show(title, body) {
@@ -96,9 +115,18 @@ function draft(title, prompt, id, context) {
     title,
     '<p>' +
       context +
-      '</p><div class="prompt">接续草稿 · 可编辑，不会自动发送</div><textarea id="copyText" aria-label="接续草稿">' +
+      '</p><div class="prompt">' +
+      ui(
+        '接续草稿 · 可编辑，不会自动发送',
+        'Edit this draft before you copy it. Nothing is sent automatically.',
+      ) +
+      '</div><textarea id="copyText" aria-label="' +
+      ui('接续草稿', 'Follow-up draft') +
+      '">' +
       esc(prompt) +
-      '</textarea><div class="row split"><button class="action" id="copy">复制草稿</button>' +
+      '</textarea><div class="row split"><button class="action" id="copy">' +
+      ui('复制草稿', 'Copy draft') +
+      '</button>' +
       link(id) +
       '</div><span role="status" id="copied" class="note"></span>',
   )
@@ -115,7 +143,9 @@ function draft(title, prompt, id, context) {
         ok = document.execCommand('copy')
       } catch {}
     }
-    $('copied').textContent = ok ? '已复制，可粘贴到原会话。' : '已选中文本，请按 ⌘C 或使用系统复制。'
+    $('copied').textContent = ok
+      ? ui('已复制，可粘贴到原会话。', 'Copied. Paste it into the original chat.')
+      : ui('已选中文本，请按 ⌘C 或使用系统复制。', 'Text selected. Press ⌘C to copy.')
   }
 }
 const grouped = (arr, f) => {

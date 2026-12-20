@@ -10,7 +10,7 @@ html {
 }
 .headbar {
   height: 100%;
-  gap: clamp(24px, 4.2vw, 77px);
+  gap: clamp(20px, 2.35vw, 37px);
 }
 #pages,
 #moment,
@@ -36,7 +36,7 @@ html {
 }
 #pages {
   align-self: stretch;
-  gap: clamp(18px, 2.1vw, 36px);
+  gap: clamp(16px, 1.7vw, 26px);
 }
 #pages button {
   height: 100%;
@@ -582,14 +582,8 @@ html {
   margin-bottom: 13px;
 }
 @media (max-width: 1160px) {
-  .headbar {
-    gap: 28px;
-  }
   .tools {
     gap: 4px;
-  }
-  #recapNow kbd {
-    display: none;
   }
   #space #spans button,
   #space #periods button {
@@ -609,18 +603,12 @@ html {
   }
 }
 @media (max-width: 1010px) {
-  #pages {
-    gap: 16px;
-  }
   #pages button {
     font-size: 14px;
     min-width: 56px;
   }
   #home {
     font-size: 24px;
-  }
-  .headbar {
-    gap: 23px;
   }
   .tools {
     gap: 1px;
@@ -930,5 +918,121 @@ html {
   .tools #find,
   #moment {
     width: 40px;
+  }
+}
+
+/* The language badge shows the current locale. The sun or moon is the next mode. */
+#languageSwitch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+  min-width: 54px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+#languageSwitch:hover {
+  background: var(--soft);
+}
+#languageSwitch .icon {
+  width: 17px;
+  height: 17px;
+}
+:lang(en) .noteKicker {
+  letter-spacing: 0.03em;
+}
+:lang(en) .paperNote h2 {
+  line-height: 1.25;
+}
+:lang(en) #dots .part strong,
+:lang(en) #dots .part small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 861px) and (max-width: 1220px) {
+  .headbar {
+    gap: 20px;
+    width: max(var(--measure), 958px);
+    max-width: 94vw;
+  }
+  #pages {
+    gap: 16px;
+  }
+}
+@media (max-width: 1220px) {
+  #recapNow kbd {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1050px) {
+  #moment span {
+    display: none;
+  }
+  #moment {
+    padding-inline: 8px;
+  }
+  #pages button {
+    min-width: 0;
+  }
+  :lang(en) #space .toolsline {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding-block: 7px;
+  }
+  :lang(en) #periodStat {
+    padding-block: 2px;
+  }
+  :lang(en) #brief .tagline {
+    font-size: 12px;
+    gap: 4px;
+  }
+  :lang(en) #brief .turns {
+    gap: 1px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 660px) {
+  #languageSwitch {
+    min-width: 34px;
+    font-size: 13px;
+  }
+  #languageSwitch .icon {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  #home span {
+    display: none;
+  }
+  #home img {
+    display: block;
+  }
+  .headbar {
+    gap: 0;
+  }
+  #recapNow {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  #pages button {
+    min-width: 0;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .tools #find,
+  .tools .square,
+  #languageSwitch,
+  #moment {
+    width: 34px;
+    min-width: 34px;
+  }
+  #recapNow {
+    font-size: 12px;
+    padding-inline: 6px;
   }
 }

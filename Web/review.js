@@ -157,7 +157,6 @@ function homeReview() {
   }
   initTime()
 }
-const backReview = '<button class="backbtn" id="goReview">' + ic('left') + ' 返回回顾</button>'
 function drawMargin() {
   if (T.pick >= 0) {
     showPoint(T.seq[T.pos])
@@ -166,7 +165,16 @@ function drawMargin() {
   const key = T.select || defaultPick()
   if (!key || !series(key).length) {
     setSide(
-      '<h1>先告一段落。</h1><p class="desc">这段时间没有待回看的问题。原始记录还在，可以随时重新展开。</p><button id="unhide" class="action">查看全部意图</button>',
+      '<h1>' +
+        ui('先告一段落。', 'All caught up.') +
+        '</h1><p class="desc">' +
+        ui(
+          '这段时间没有待回看的问题。原始记录还在，可以随时重新展开。',
+          'Nothing is waiting for a follow-up in this period. Your original entries are still available.',
+        ) +
+        '</p><button id="unhide" class="action">' +
+        ui('查看全部意图', 'View all intents') +
+        '</button>',
     )
     $('unhide').onclick = () => showIndex('hidden')
     return
@@ -195,34 +203,56 @@ function drawMargin() {
         '</div>'
       : ''
   const tag =
-    '<div class="tagline">' + (prefs.pins.includes(key) ? '我想跟进' : '值得再看一眼') + nav + '</div>'
+    '<div class="tagline">' +
+    (prefs.pins.includes(key)
+      ? ui('我想跟进', 'Pinned for follow-up')
+      : ui('值得再看一眼', 'Worth another look')) +
+    nav +
+    '</div>'
   const title = st ? esc(st.title).replace('|', '<br><em>') + '</em>' : esc(narrowLabel(r.intent, 27))
   const facts = st
     ? st.body
-    : rs.length +
-      ' 条相关记录，跨 ' +
-      count(
-        rs.map((o) => ({ d: day(o.t) })),
-        'd',
-      ) +
-      ' 天。' +
+    : quantity(rs.length, '条记录') +
+      ui('，跨 ', ' across ') +
+      quantity(new Set(rs.map((o) => day(o.t))).size, '天') +
+      ui('。', '. ') +
       (next
-        ? '后来又提到「' + r.topic + '」，改问了「' + narrowLabel(next.intent, 22) + '」。'
-        : '在选定的截止时间前，没看到这个问题的新记录。')
+        ? ui(
+            `后来又提到「${r.topic}」，改问了「${narrowLabel(next.intent, 22)}」。`,
+            `You returned to “${r.topic}” with a new question, “${narrowLabel(next.intent, 22)}”.`,
+          )
+        : ui(
+            '在选定的截止时间前，没看到这个问题的新记录。',
+            'No later entry for this question before the cutoff.',
+          ))
   const follow = st?.to || next
   let line = pointLine(r, st?.question || r.intent)
   if (follow) line += pointLine(follow, st?.lead || follow.intent)
   const sub = st?.evidence
-    ? '<button id="resultProof" class="proof">查看实测依据 ' + ic('right') + '</button>'
+    ? '<button id="resultProof" class="proof">' +
+      ui('查看实测依据', 'Review the evidence') +
+      ' ' +
+      ic('right') +
+      '</button>'
     : ''
   const compare =
     follow && follow.t > r.t && !T.bridge
-      ? '<button id="compare" class="proof">并排看两次提问 ' + ic('route') + '</button>'
+      ? '<button id="compare" class="proof">' +
+        ui('并排看两次提问', 'Compare both prompts') +
+        ' ' +
+        ic('route') +
+        '</button>'
       : ''
   const tail =
-    '<button class="action" id="resume">继续这个问题 ' +
+    '<button class="action" id="resume">' +
+    ui('继续这个问题', 'Follow up') +
+    ' ' +
     ic('arrow') +
-    '</button><div class="under row split"><button class="plain" id="inspect">前后发生了什么</button><button class="plain" id="manage">搁置或完成</button></div>'
+    '</button><div class="under row split"><button class="plain" id="inspect">' +
+    ui('前后发生了什么', 'See what happened') +
+    '</button><button class="plain" id="manage">' +
+    ui('搁置或完成', 'Snooze or finish') +
+    '</button></div>'
   setSide(
     tag +
       '<h1>' +
@@ -255,10 +285,15 @@ function drawMargin() {
   if ($('resultProof'))
     $('resultProof').onclick = () =>
       show(
-        '这条线索的依据',
+        ui('这条线索的依据', 'Evidence for this suggestion'),
         '<p class="longtext">' +
           esc(st.evidence) +
-          '</p><p class="note">随本地历史收录的人工核对结果。不会自动重读实验文件。</p>',
+          '</p><p class="note">' +
+          ui(
+            '随本地历史收录的人工核对结果。不会自动重读实验文件。',
+            'This was checked manually when the history was recorded. Re:Mind does not reread experiment files.',
+          ) +
+          '</p>',
       )
   $('inspect').onclick = () => goRecord(r, { live: false })
   $('resume').onclick = () => resume(r, st)
@@ -267,11 +302,15 @@ function drawMargin() {
 }
 function turnButtons(a, b) {
   return (
-    '<button aria-label="上一条线索" id="' +
+    '<button aria-label="' +
+    ui('上一条线索', 'Previous suggestion') +
+    '" id="' +
     a +
     '">' +
     ic('left') +
-    '</button><button aria-label="下一条线索" id="' +
+    '</button><button aria-label="' +
+    ui('下一条线索', 'Next suggestion') +
+    '" id="' +
     b +
     '">' +
     ic('right') +
@@ -304,12 +343,16 @@ function bindStamps() {
 function resume(r, st) {
   const prompt =
     st?.nudge ||
-    '接着「' +
-      r.topic +
-      '」里关于「' +
-      r.intent +
-      '」的讨论，帮我找回当时的目标、已有结论和待验证的问题。先核对最新进展，再给我一个最小的下一步。'
-  draft('从这里继续', prompt, r.id, esc(fullStamp(r.t) + ' · ' + r.topic + ' · ' + r.intent))
+    ui(
+      `接着「${r.topic}」里关于「${r.intent}」的讨论，帮我找回当时的目标、已有结论和待验证的问题。先核对最新进展，再给我一个最小的下一步。`,
+      `Let’s return to “${r.intent}” in “${r.topic}”. What was our goal, what did we learn, and what still needs checking? Review the latest progress and suggest one small next step.`,
+    )
+  draft(
+    ui('从这里继续', 'Continue from here'),
+    prompt,
+    r.id,
+    esc(fullStamp(r.t) + ' · ' + r.topic + ' · ' + r.intent),
+  )
 }
 function showPoint(s) {
   const before = T.stops[s.startIndex - 1]
@@ -319,15 +362,28 @@ function showPoint(s) {
   const text = before
     ? prev
       ? before.topic === s.topic
-        ? '话题没变，换了一个问题。'
-        : '从「' + titleFor(before.topic) + '」转到「' + titleFor(s.topic) + '」。'
-      : '间隔 ' + spanT(s.t - before.end) + ' 后重新出现记录。'
-    : '这是范围内最早的一站。'
+        ? ui('话题没变，换了一个问题。', 'Same topic, different question.')
+        : ui(
+            `从「${titleFor(before.topic)}」转到「${titleFor(s.topic)}」。`,
+            `You switched from “${titleFor(before.topic)}” to “${titleFor(s.topic)}”.`,
+          )
+      : ui(
+          `间隔 ${spanT(s.t - before.end)} 后重新出现记录。`,
+          `Activity resumed after ${spanT(s.t - before.end)}.`,
+        )
+    : ui('这是范围内最早的一站。', 'This is the first stop in this period.')
   const trace = before ? pointLine(lastOf(before), before.intent) : ''
-  const source = s.rows.some((o) => o.extra) ? '　含轮内补充' : ''
-  const edit = s.edited ? '已校正' : s.live ? '本地提取' : '历史归类'
+  const source = s.rows.some((o) => o.extra) ? '　' + ui('含轮内补充', 'Includes follow-ups') : ''
+  const edit = s.edited
+    ? ui('已校正', 'Corrected')
+    : s.live
+      ? ui('本地提取', 'Local label')
+      : ui('历史归类', 'Imported label')
   const content =
-    backReview +
+    '<button class="backbtn" id="goReview">' +
+    ic('left') +
+    ui(' 返回回顾', ' Back to recap') +
+    '</button>' +
     '<div class="tagline pointTag">' +
     esc(stampStop(s)) +
     source +
@@ -339,20 +395,34 @@ function showPoint(s) {
     esc(text) +
     '</p>' +
     '<div class="row split selector"><span>' +
-    s.rows.length +
-    ' 条 · ' +
+    quantity(s.rows.length, '条') +
+    ' · ' +
     edit +
-    '</span><button class="plain" id="editPoint">改话题或意图</button></div>' +
-    (trace ? '<h3>上一站</h3><div class="stops">' + trace + '</div>' : '') +
+    '</span><button class="plain" id="editPoint">' +
+    ui('改话题或意图', 'Edit topic or intent') +
+    '</button></div>' +
+    (trace ? '<h3>' + ui('上一站', 'Previous stop') + '</h3><div class="stops">' + trace + '</div>' : '') +
     (priorIntent && before?.topic !== s.topic
-      ? '<h3>上次回到这个话题</h3><div class="stops">' + pointLine(priorIntent, priorIntent.intent) + '</div>'
+      ? '<h3>' +
+        ui('上次回到这个话题', 'Last visit to this topic') +
+        '</h3><div class="stops">' +
+        pointLine(priorIntent, priorIntent.intent) +
+        '</div>'
       : '') +
-    (native ? '<button id="readReply" class="proof">看看当时的回复 ' + ic('right') + '</button>' : '') +
+    (native
+      ? '<button id="readReply" class="proof">' +
+        ui('看看当时的回复', 'Read the reply') +
+        ' ' +
+        ic('right') +
+        '</button>'
+      : '') +
     '<button id="focusTopic" class="action">' +
-    (T.focus ? '放回完整时间线' : '只看这个话题') +
+    (T.focus ? ui('放回完整时间线', 'Show full timeline') : ui('只看这个话题', 'Only this topic')) +
     ic('route') +
-    '</button><div class="under row split"><button id="manage" class="plain">跟进或完成</button>' +
-    link(s.id, '原会话') +
+    '</button><div class="under row split"><button id="manage" class="plain">' +
+    ui('跟进或完成', 'Manage follow-up') +
+    '</button>' +
+    link(s.id, ui('原会话', 'Open chat')) +
     '</div>'
   setSide(content, s)
   $('goReview').onclick = homeReview
@@ -370,14 +440,27 @@ function manageKey(key, task) {
   const keys = task ? [...new Set(task.rows.map(keyFor))] : [key]
   const pinned = keys.some((k) => prefs.pins.includes(k))
   show(
-    '这件事怎么处理？',
+    ui('这件事怎么处理？', 'What should happen next?'),
     '<p>' +
       esc(task ? displayName(topic) + ' · ' + task.title : topic + ' · ' + intent) +
-      '</p><p class="note">只影响回顾推荐，时间线不会被删除。选择保存在本机。</p>' +
-      (keys.some(muted) ? '<button class="topicline" data-mark="restore">恢复到回顾</button>' : '') +
+      '</p><p class="note">' +
+      ui(
+        '只影响回顾推荐，时间线不会被删除。选择保存在本机。',
+        'This only changes your recap suggestions. The timeline stays intact. Your choice is saved on this Mac.',
+      ) +
+      '</p>' +
+      (keys.some(muted)
+        ? '<button class="topicline" data-mark="restore">' +
+          ui('恢复到回顾', 'Restore to recaps') +
+          '</button>'
+        : '') +
       '<button class="topicline" data-mark="pin">' +
-      (pinned ? '取消置顶' : '置顶跟进') +
-      '</button><button class="topicline" data-mark="later">三天后再看</button><button class="topicline" data-mark="closed">已告一段落，不再推荐</button>',
+      (pinned ? ui('取消置顶', 'Unpin') : ui('置顶跟进', 'Pin for follow-up')) +
+      '</button><button class="topicline" data-mark="later">' +
+      ui('三天后再看', 'Snooze for three days') +
+      '</button><button class="topicline" data-mark="closed">' +
+      ui('已告一段落，不再推荐', 'Mark done and stop suggesting') +
+      '</button>',
   )
   all('[data-mark]').forEach(
     (b) =>
@@ -404,7 +487,7 @@ function manageKey(key, task) {
           D.index = 0
           drawDigest()
         }
-        notifyLocal('已更新回顾偏好')
+        notifyLocal(ui('已更新回顾偏好', 'Recap preferences updated'))
       }),
   )
 }
@@ -414,21 +497,28 @@ function editPoint(s) {
   const edited = s.rows.some((o) => prefs.edits[o.uid])
   const oneThread = s.rows.every((o) => o.id === s.id)
   show(
-    '校正这段记录',
+    ui('校正这段记录', 'Edit this entry'),
     '<p class="note">' +
       esc(stampStop(s)) +
       ' · ' +
-      s.rows.length +
-      ' 条，本机保存，不改 Codex。</p><form id="edits">' +
-      '<label>话题<input id="editTopic" maxlength="48" list="topicsDatalist" value="' +
+      quantity(s.rows.length, '条') +
+      ui('，本机保存，不改 Codex。', '. Saved on this Mac. Codex is unchanged.') +
+      '</p><form id="edits">' +
+      '<label>' +
+      ui('话题', 'Topic') +
+      '<input id="editTopic" maxlength="48" list="topicsDatalist" value="' +
       esc(s.topic) +
       '" required></label><datalist id="topicsDatalist">' +
       vals.map((v) => '<option value="' + esc(v) + '"></option>').join('') +
       '</datalist>' +
-      '<label>意图<input id="editIntent" maxlength="120" list="intentsDatalist" required value="' +
+      '<label>' +
+      ui('意图', 'Intent') +
+      '<input id="editIntent" maxlength="120" list="intentsDatalist" required value="' +
       esc(s.intent) +
       '"></label><datalist id="intentsDatalist"></datalist>' +
-      '<label>领域<select id="editCat">' +
+      '<label>' +
+      ui('领域', 'Category') +
+      '<select id="editCat">' +
       Object.entries(cats)
         .map(
           ([k, v]) => '<option value="' + k + '" ' + (k === s.cat ? 'selected' : '') + '>' + v + '</option>',
@@ -437,7 +527,11 @@ function editPoint(s) {
       '</select></label>' +
       (one
         ? ''
-        : '<label>应用到<select id="editScope"><option value="all">整段</option>' +
+        : '<label>' +
+          ui('应用到', 'Apply to') +
+          '<select id="editScope"><option value="all">' +
+          ui('整段', 'Entire stop') +
+          '</option>' +
           s.rows
             .map(
               (o, i) =>
@@ -445,19 +539,29 @@ function editPoint(s) {
                 i +
                 '">' +
                 stampStop({ ...o, end: o.t }) +
-                ' · 第 ' +
-                (i + 1) +
-                ' 条</option>',
+                ui(` · 第 ${i + 1} 条`, ` · Entry ${i + 1}`) +
+                '</option>',
             )
             .join('') +
           '</select></label>') +
       (oneThread
         ? '<label class="scopeLabel"><input type="checkbox" id="followThread" ' +
           (prefs.routes[s.id] ? 'checked' : '') +
-          '><span>这条会话的新旧提问都沿用此话题和领域，保留各自的意图和已有校正。</span></label>'
+          '><span>' +
+          ui(
+            '这条会话的新旧提问都沿用此话题和领域，保留各自的意图和已有校正。',
+            'Use this topic and category for past and future prompts in this chat. Keep each prompt’s intent and existing corrections.',
+          ) +
+          '</span></label>'
         : '') +
-      '<div class="row split"><button type="submit" class="action">保存校正</button>' +
-      (edited ? '<button type="button" class="plain" id="undoEdits">恢复原归类</button>' : '') +
+      '<div class="row split"><button type="submit" class="action">' +
+      ui('保存校正', 'Save changes') +
+      '</button>' +
+      (edited
+        ? '<button type="button" class="plain" id="undoEdits">' +
+          ui('恢复原归类', 'Restore original labels') +
+          '</button>'
+        : '') +
       '</div></form>',
   )
   function offerIntents() {
@@ -475,7 +579,7 @@ function editPoint(s) {
       b = $('editIntent').value.trim(),
       c = $('editCat').value
     if (!reset && (!a || !b)) {
-      notifyLocal('话题和意图不能为空')
+      notifyLocal(ui('话题和意图不能为空', 'Enter both a topic and an intent.'))
       return
     }
     const selected = $('editScope')?.value || 'all'
@@ -514,7 +618,7 @@ function editPoint(s) {
     exploreTime(affected[0].t, { live: true, uid: affected[0].uid })
     T.oldView = null
     drawTime()
-    notifyLocal(reset ? '已恢复原归类' : '已保存校正')
+    notifyLocal(reset ? ui('已恢复原归类', 'Original labels restored') : ui('已保存校正', 'Changes saved'))
   }
   $('edits').onsubmit = (e) => {
     e.preventDefault()
@@ -528,9 +632,18 @@ function showIndex(scope = 'all') {
     windowGroups = groupKeys(records.filter((o) => o.t >= start && o.t < end))
   let limit = 60
   show(
-    '查找话题与意图',
-    '<input id="query" type="search" placeholder="输入话题、问题或日期" aria-label="搜索话题或意图"><div class="segment" id="indexFilters">' +
-      ['全部', '当前区间', '同题新问', '已收起']
+    ui('查找话题与意图', 'Find topics and intents'),
+    '<input id="query" type="search" placeholder="' +
+      ui('输入话题、问题或日期', 'Topic, question or date') +
+      '" aria-label="' +
+      ui('搜索话题或意图', 'Search topics or intents') +
+      '"><div class="segment" id="indexFilters">' +
+      [
+        ui('全部', 'All'),
+        ui('当前区间', 'This period'),
+        ui('同题新问', 'New question'),
+        ui('已收起', 'Hidden'),
+      ]
         .map((x, i) => '<button data-sc="' + ['all', 'span', 'changed', 'hidden'][i] + '">' + x + '</button>')
         .join('') +
       '</div><p id="resultCount" class="note"></p><div id="results"></div>',
@@ -561,7 +674,8 @@ function showIndex(scope = 'all') {
           g.rs.some((x) => day(x.t).includes(q) || fullStamp(x.t).includes(q)),
       )
     all('[data-sc]').forEach((b) => b.setAttribute('aria-pressed', String(scope === b.dataset.sc)))
-    $('resultCount').textContent = found.length + ' 个意图　·　按最后一次出现排序'
+    $('resultCount').textContent =
+      quantity(found.length, '个意图') + ui('　·　按最后一次出现排序', ' · Most recent first')
     $('results').innerHTML =
       found
         .slice(0, limit)
@@ -569,10 +683,10 @@ function showIndex(scope = 'all') {
           const mark = T.muted.get(g.key)
           const state = muted(g.key)
             ? mark.until
-              ? '搁置至 ' + short(mark.until)
-              : '已完成'
+              ? ui('搁置至', 'Snoozed until') + ' ' + short(mark.until)
+              : ui('已完成', 'Done')
             : prefs.pins.includes(g.key)
-              ? '置顶'
+              ? ui('置顶', 'Pinned')
               : ''
           return (
             '<div class="resultline"><button data-result="' +
@@ -590,16 +704,19 @@ function showIndex(scope = 'all') {
             '</b></button><button class="plain" data-more="' +
             i +
             '">' +
-            (state ? '管理' : '跟进') +
+            (state ? ui('管理', 'Manage') : ui('跟进', 'Follow up')) +
             '</button></div>'
           )
         })
-        .join('') || '<p class="note">这里还没有匹配的记录。</p>'
+        .join('') || '<p class="note">' + ui('这里还没有匹配的记录。', 'No matching entries yet.') + '</p>'
     if (found.length > limit) {
       const more = document.createElement('button')
       more.className = 'plain'
       more.id = 'moreResults'
-      more.textContent = '再显示 ' + Math.min(60, found.length - limit) + ' 条'
+      more.textContent = ui(
+        '再显示 ' + quantity(Math.min(60, found.length - limit), '条'),
+        'Show ' + Math.min(60, found.length - limit) + ' more',
+      )
       more.onclick = () => {
         limit += 60
         search()
@@ -640,8 +757,25 @@ function showIndex(scope = 'all') {
 }
 function explainTrace() {
   show(
-    '这些线索怎么选？',
-    '<p>每一行跟踪一个具体意图。实心点代表问过同一个问题，空心点代表后来回到同一个话题，问的却是别的事。颜色变淡表示距离上次提问越来越久。</p><p>线索来自置顶、这次核对过的跨会话关联和本地规则。规则偏向隔天回访、反复追问、切换前突然停下或同一话题另有进展的问题，降低安装、发布等一次性动作的优先级。已核对的线索会按天轮换，你置顶的意图优先。</p><p>没有继续提问可能是已经解决、换了工具或主动放下。这里不判断是否真的忘了。可以校正标签、标记完成，也可以重新找回来。</p><button id="viewHidden" class="action">管理已收起的问题</button>',
+    ui('这些线索怎么选？', 'How are questions chosen?'),
+    '<p>' +
+      ui(
+        '每一行跟踪一个具体意图。实心点代表问过同一个问题，空心点代表后来回到同一个话题，问的却是别的事。颜色变淡表示距离上次提问越来越久。',
+        'Each row follows one intent. Filled dots show the same question. Hollow dots show a different question on the same topic. Tracks fade as time passes since you last asked.',
+      ) +
+      '</p><p>' +
+      ui(
+        '线索来自置顶、这次核对过的跨会话关联和本地规则。规则偏向隔天回访、反复追问、切换前突然停下或同一话题另有进展的问题，降低安装、发布等一次性动作的优先级。已核对的线索会按天轮换，你置顶的意图优先。',
+        'Pins come first. Other suggestions come from reviewed connections between chats and local rules. The rules favor questions you revisited, left behind when switching topics, or set aside while the topic progressed. One-off actions like installing or publishing get less weight. Reviewed suggestions rotate daily.',
+      ) +
+      '</p><p>' +
+      ui(
+        '没有继续提问可能是已经解决、换了工具或主动放下。这里不判断是否真的忘了。可以校正标签、标记完成，也可以重新找回来。',
+        'A question may have been resolved, moved to another tool or deliberately set aside. Re:Mind cannot tell whether you forgot it. You can correct labels, mark an item done or bring it back.',
+      ) +
+      '</p><button id="viewHidden" class="action">' +
+      ui('管理已收起的问题', 'Manage hidden questions') +
+      '</button>',
   )
   $('viewHidden').onclick = () => showIndex('hidden')
 }

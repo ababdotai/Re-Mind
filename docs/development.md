@@ -31,6 +31,10 @@ python3 -B Tests/Interaction.py
 
 Both scripts use the synthetic fixture by default. Keep real conversations, local index databases, preferences and personal screenshots out of commits and issue reports.
 
+## Interface language and appearance
+
+Use [locale.js](../Web/locale.js) for language selection, counts and appearance. Static labels in [index.html](../Web/index.html) use `data-en`, `data-en-title` and `data-en-label`. For generated controls use `ui(zh, en)` at render time. Keep reminder IDs, grouping keys and conversation content independent of the current language. The Mac menu bar icon is a system template and follows the menu bar appearance.
+
 ## Code map
 
 | Area | Start here |

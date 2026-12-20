@@ -1,5 +1,9 @@
 'use strict'
 let ovalH = 0
+function updateFigures() {
+  $('figures').textContent =
+    quantity(subset.length, '条记录') + ' · ' + quantity(count(subset, 'topic'), '个话题')
+}
 let zoom = 1,
   panX = 0,
   panY = 0,
@@ -90,7 +94,10 @@ function makeNodes() {
       if (leaves.length > limit) {
         const rest = leaves.splice(limit - 1)
         leaves.push({
-          title: '另 ' + rest.length + (multi ? ' 个话题' : ' 个意图'),
+          title: ui(
+            '另 ' + rest.length + (multi ? ' 个话题' : ' 个意图'),
+            '+' + quantity(rest.length, multi ? '个话题' : '个意图'),
+          ),
           more: true,
           rs: rest.flatMap((o) => o.rs),
         })
@@ -209,25 +216,29 @@ function place() {
   makeNodes()
   if (prev)
     primary =
-      nodes.find((v) => v.title === prev.title && v.type === prev.type && prev.cat === v.cat) ||
-      groupsMap.find((v) => v.cat === prev.cat)
+      nodes.find(
+        (v) =>
+          (v.title === prev.title || (v.more && prev.more)) && v.type === prev.type && prev.cat === v.cat,
+      ) || groupsMap.find((v) => v.cat === prev.cat)
   const C = center
   $('sparkline').setAttribute('viewBox', '0 0 ' + w + ' ' + h)
   const label = len <= 1 ? dateText(start) : dateText(Math.max(start, first)) + ' – ' + dateText(end - 1)
   const caption = {
-    today: '今天',
-    yesterday: '昨天',
-    week: '本周',
-    previous: '上周',
-    seven: '这几天',
-    month: '最近',
-    year: '这年',
+    today: ui('今天', 'Today'),
+    yesterday: ui('昨天', 'Yesterday'),
+    week: ui('本周', 'This week'),
+    previous: ui('上周', 'Last week'),
+    seven: ui('这几天', 'Past 7 days'),
+    month: ui('最近', 'Past month'),
+    year: ui('这年', 'Past year'),
   }[mapRange]
   const size = Math.min(31, rad * 0.221)
   const coron =
     '<svg viewBox="0 0 240 132" preserveAspectRatio="none" aria-hidden="true" fill="var(--bg)" stroke="var(--ink)" stroke-linecap="round"><path d="M163 9C112 -3 25 11 9 51C-11 98 45 126 114 126C187 125 237 100 234 61C231 25 184 4 128 6" stroke-width="2.1"/><path d="M188 15C137 -5 37 9 13 46C-8 79 19 119 88 123M161 121C201 113 239 87 231 52" fill="none" stroke-width="1.15"/></svg>'
   $('dots').innerHTML =
-    '<button class="core" aria-label="回到话题概览" style="width:' +
+    '<button class="core" aria-label="' +
+    ui('回到话题概览', 'Back to topic overview') +
+    '" style="width:' +
     rad * 2 +
     'px;height:' +
     ovalH * 2 +
@@ -240,8 +251,8 @@ function place() {
     'px">' +
     coron +
     '<strong>' +
-    caption +
-    '在想什么？</strong><small>' +
+    ui(caption + '在想什么？', caption) +
+    '</strong><small>' +
     label +
     '</small></button>' +
     nodes
@@ -249,13 +260,12 @@ function place() {
         const group = o.type === 'group'
         const s = group ? 'part' : 'tip ' + (o.sign < 0 ? 'left' : 'right') + (o.more ? ' more' : '')
         const desc =
-          o.rs.length +
-          ' 条' +
-          (!compact() && o.topics?.length > 1 && w > 755 ? ' · ' + o.topics.length + ' 个话题' : '')
+          quantity(o.rs.length, '条') +
+          (!compact() && o.topics?.length > 1 && w > 755 ? ' · ' + quantity(o.topics.length, '个话题') : '')
         let label = group
           ? doodle(o.cat) +
             '<strong>' +
-            esc(narrowLabel(titleFor(o.title), 5.1)) +
+            esc(english ? titleFor(o.title) : narrowLabel(titleFor(o.title), 5.1)) +
             '</strong><small>' +
             desc +
             '</small>'
@@ -267,9 +277,10 @@ function place() {
           i +
           '" aria-label="' +
           esc(displayName(o.title)) +
-          '，' +
-          o.rs.length +
-          ' 条，查看详情" style="--t:var(--' +
+          ui('，', ', ') +
+          quantity(o.rs.length, '条') +
+          ui('，查看详情', ', view details') +
+          '" style="--t:var(--' +
           o.cat +
           ');left:' +
           o.x +

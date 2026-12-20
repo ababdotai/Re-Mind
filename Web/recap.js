@@ -26,11 +26,15 @@ function requestReply(record, holder, until = clockNow) {
   const note = document.createElement('span')
   note.className = 'oldReply'
   note.dataset.reply = String(++replyTicket)
-  note.textContent = '正在核对原会话…'
+  note.textContent = ui('正在核对原会话…', 'Checking the original chat…')
   holder.append(note)
   send('reply', { uid: record.uid, ticket: replyTicket, until })
   setTimeout(() => {
-    if (note.isConnected && note.dataset.reply) note.textContent = '暂时无法读取，请打开原会话查看。'
+    if (note.isConnected && note.dataset.reply)
+      note.textContent = ui(
+        '暂时无法读取，请打开原会话查看。',
+        'Reply unavailable. Open the original chat to check.',
+      )
   }, 7000)
 }
 function showReply(result) {
@@ -40,7 +44,7 @@ function showReply(result) {
   delete host.dataset.reply
   if (host.classList.contains('entrySummary')) {
     if (result.status === 'answered' && result.text) {
-      host.textContent = host.dataset.prefix + '原回复 · ' + result.text
+      host.textContent = host.dataset.prefix + ui('原回复 ·', 'Reply ·') + ' ' + result.text
       host.title = host.textContent
     }
     return
@@ -48,10 +52,10 @@ function showReply(result) {
   if (host._previous && ['pending', 'stopped', 'missing'].includes(result.status)) {
     host.textContent =
       result.status === 'pending'
-        ? '当前讨论还在进行。'
+        ? ui('当前讨论还在进行。', 'This conversation is still in progress.')
         : result.status === 'stopped'
-          ? '这一轮中断了。'
-          : '未匹配到这一轮的回复。'
+          ? ui('这一轮中断了。', 'This turn was interrupted.')
+          : ui('未匹配到这一轮的回复。', 'No matching reply for this turn.')
     const prior = document.createElement('span')
     host.append(prior)
     requestReply(host._previous, prior, host._cut)
@@ -64,23 +68,33 @@ function showReply(result) {
   }
   const next =
     result.status === 'answered'
-      ? (host.dataset.preceding ? '上一轮回复 · ' : '原回复摘录 · ') +
+      ? (host.dataset.preceding
+          ? ui('上一轮回复 ·', 'Previous reply ·') + ' '
+          : ui('原回复摘录 ·', 'Reply excerpt ·') + ' ') +
         fullStamp(result.time) +
         '　' +
         result.text
       : result.status === 'pending'
-        ? '这一轮暂未看到最终回复。'
+        ? ui('这一轮暂未看到最终回复。', 'No final reply yet.')
         : result.status === 'stopped'
-          ? '这一轮在 ' + fullStamp(result.time) + ' 中断。'
-          : '没有匹配到这次提问的最终回复。'
+          ? ui(
+              `这一轮在 ${fullStamp(result.time)} 中断。`,
+              `This turn was interrupted at ${fullStamp(result.time)}.`,
+            )
+          : ui('没有匹配到这次提问的最终回复。', 'No final reply found for this prompt.')
   host.textContent = next
 }
 function replyDetail(r) {
   show(
-    '当时说到了哪一步？',
+    ui('当时说到了哪一步？', 'Where did you leave off?'),
     '<p>' +
       esc(fullStamp(r.t) + '　' + r.topic + ' · ' + r.intent) +
-      '</p><div id="replyArea"></div><p class="note">节选自这轮的最终回复，可能写在本次提问之后。进度和结论以原会话及当前产物为准。</p>' +
+      '</p><div id="replyArea"></div><p class="note">' +
+      ui(
+        '节选自这轮的最终回复，可能写在本次提问之后。进度和结论以原会话及当前产物为准。',
+        'This excerpt is from the final reply, which may have arrived after the prompt. Check the original chat and current work for the latest progress.',
+      ) +
+      '</p>' +
       link(r.id),
   )
   requestReply(r, $('replyArea'))

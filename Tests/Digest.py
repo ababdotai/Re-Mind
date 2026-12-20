@@ -315,6 +315,136 @@ def isolated_cases(p):
     expect(ev("D.currentKey==='lastDay'&&D.rows.length===1&&D.cut<today-86400"), "last active morning")
 
 
+def appearance_cases(p):
+    """The same Monday, including an unedited English question, in both UIs."""
+    ev = p.evaluate
+    click = lambda selector: p.locator(selector).first.click()
+    now = 1797814800
+    rows = [
+        dict(
+            id=f"00000000-0000-0000-0000-{n:012d}",
+            t=now - 3 * 86400 + n * 300,
+            cat="p" if n % 2 == 0 else "i",
+            topic="Offline maps" if n % 2 == 0 else "Audio",
+            intent=prompt,
+        )
+        for n, prompt in enumerate(
+            ["Missed turn?", "Record cues", "Save a route", "Shorten cues", "Test offline"]
+        )
+    ]
+    story = dict(
+        anchor=rows[0]["t"],
+        follow=rows[-1]["t"],
+        title="A wrong turn|with no signal?",
+        short="Wrong turn",
+        question="Can it reroute?",
+        body="You switched to audio.",
+        lead="Try the other street.",
+        nudge="Test offline routing.",
+    )
+    data = dict(now=now, entries=rows, stories=[story])
+
+    def load():
+        p.goto(URL)
+        ev("d => window.ReMind.load(d)", data)
+
+    def check_english(view):
+        # Only on this English-only fixture. A real journal can be multilingual.
+        parts = ev(
+            """() => [document.title, document.body.innerText,
+            ...all('[title],[aria-label],[placeholder]').filter(el=>el.getClientRects().length)
+              .flatMap(el=>[el.title,el.getAttribute('aria-label'),el.placeholder])]
+            .filter(s=>s&&/[一-鿿]/.test(s))"""
+        )
+        expect(not parts, f"{view} has untranslated UI: {parts}")
+
+    def toggle():
+        click("#languageSwitch")
+        click("#languageSwitch")
+
+    ev("localStorage.clear()")
+    load()
+    expect(ev("!english && !dark() && D.currentKey==='previous'"), "original defaults")
+    click("[data-row]")
+    expanded = ev("D.expanded")
+    click("#languageSwitch")
+    expect(ev("english && !dark() && $('periodTitle').textContent==='Last week'"), "one-click English")
+    expect(expanded and ev("D.expanded") == expanded, "expanded topic preserved")
+    check_english("recap")
+    click("#themeSwitch")
+    expect(ev("english && dark() && $('themeSwitch').title.includes('light')"), "one-click dark")
+    load()
+    expect(ev("english && dark() && D.currentKey==='previous'"), "language and theme restored")
+    for width in (1320, 1168, 1011, 890, 375):
+        p.set_viewport_size({"width": width, "height": 800})
+        expect(
+            ev(
+                """all('.headbar button').every(b=>{
+            const r=b.getBoundingClientRect()
+            return r.left>=0&&r.right<=innerWidth&&r.width>0&&r.bottom<=$('atlas').getBoundingClientRect().top+1
+        })"""
+            ),
+            f"all English toolbar actions fit at {width}",
+        )
+    p.set_viewport_size({"width": 1168, "height": 850})
+    click("#recapNow")
+    check_english("quick recap")
+    expect("turn with" in p.locator(".quickOld h3").inner_text(), "title keeps word boundary")
+    click("#quickDraft")
+    check_english("draft")
+    expect("Check the original chat" in p.locator("#copyText").input_value(), "English draft template")
+    click("#close")
+    for button in ("find", "settings", "moment"):
+        click("#" + button)
+        check_english(button)
+        if button == "settings":
+            click("#darkToggle")
+            expect(ev("!dark() && $('themeSwitch').title.includes('dark')"), "settings to toolbar sync")
+        click("#close")
+    for i, title in enumerate(("Monday recap", "Morning recap", "Afternoon recap", "Welcome back")):
+        click("#moment")
+        click(f'[data-moment="{i}"]')
+        expect(p.locator("#quickTitle").inner_text() == title, "English reminder " + title)
+        check_english(title)
+        click("#closeQuick")
+    click('[data-page="time"]')
+    click("#tPrev")
+    before = ev("stateCopy()")
+    toggle()
+    expect(ev("stateCopy()") == before, "replay cursor preserved")
+    check_english("timeline")
+    click("#editPoint")
+    check_english("edit")
+    click("#close")
+    click('[data-page="map"]')
+    click("#plus")
+    click("[data-branch]")
+    before = ev("[zoom,panX,panY,$('brief').querySelector('h1').innerText]")
+    toggle()
+    expect(ev("[zoom,panX,panY,$('brief').querySelector('h1').innerText]") == before, "map view preserved")
+    check_english("topic map")
+    click('[data-page="log"]')
+    check_english("journal")
+    click("#prevDay")
+    date = ev("viewedDay")
+    memo = "Keep my words · 下次验证"
+    p.fill("#noteEditor", memo)
+    toggle()
+    expect(ev("viewedDay") == date and p.locator("#noteEditor").input_value() == memo, "day and note intact")
+    click("#languageSwitch")
+    click("#themeSwitch")
+    load()
+    expect(ev("!english && dark() && $('periodTitle').textContent==='上周回顾'"), "Chinese with dark theme")
+    expect(ev("Object.values(prefs.notes)") == [memo], "unchanged mixed-language note after reload")
+    ev("ReMind.load({now:clockNow,entries:[],warning:{zh:'本地记录不可用',en:'Unavailable'}})")
+    click("#languageSwitch")
+    expect(p.locator("#recapAlert").inner_text() == "Unavailable", "warning switches in place")
+    click('[data-page="time"]')
+    check_english("empty state")
+    click("#languageSwitch")
+    expect("本地记录不可用" in p.locator("#intro").inner_text(), "Chinese empty state")
+
+
 if __name__ == "__main__":
     errors = []
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as kit:
@@ -331,6 +461,7 @@ if __name__ == "__main__":
         try:
             exercise(page, data)
             isolated_cases(page)
+            appearance_cases(page)
             expect(not errors, "no external requests or script errors")
         finally:
             browser.close()

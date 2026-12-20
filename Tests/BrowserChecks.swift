@@ -108,9 +108,21 @@ extension ReMindApp {
         self.tour()
         return
       }
+      let reopening = ProcessInfo.processInfo.environment["MM_QA_REOPEN"] == "1"
+      guard self.english == reopening,
+        self.window.appearance?.name == (reopening ? .darkAqua : .aqua)
+      else {
+        self.endCheck("native language or appearance not restored")
+        return
+      }
       self.shoot("window.png") {
         self.verifyJS(
           """
+          assert(english===previous && dark()===previous,'web preferences on launch')
+          if(previous){
+            assert(get('periodTitle').textContent==='Last week','English on reopen')
+            push('languageSwitch');push('themeSwitch')
+          }
           assert(!get('recapHome').hidden&&get('space').hidden,'recap not first')
           const signature = get('home').querySelector('img')
           assert(signature && signature.naturalWidth>0 && signature.src.endsWith('/signature-color.svg'),'app signature')
@@ -329,8 +341,54 @@ extension ReMindApp {
                 assert(window.beforeQuick===JSON.stringify(stateCopy()),'timeline lost')
                 return 'quick read, resume original map'
               """
-            ) { self.endCheck() }
+            ) { self.checkAppearance() }
           }
+        }
+      }
+    }
+  }
+
+  // Leave both switches on so the second launch checks disk persistence.
+  func checkAppearance() {
+    verifyJS(
+      """
+      push('languageSwitch')
+      assert(english && !dark() && document.documentElement.lang==='en','switch only language')
+      push('themeSwitch')
+      assert(dark() && english && window.beforeQuick===JSON.stringify(stateCopy()),'lost selection')
+      push('moment')
+      assert(get('dt').textContent==='Reminders' && !/[一-鿿]/.test(get('modal').innerText),'reminder labels')
+      push('close')
+      push('settings')
+      assert(get('darkToggle').checked && get('dt').textContent==='Settings and sources','settings sync')
+      push('close')
+      return 'one-click language and appearance'
+      """
+    ) {
+      self.later {
+        self.pending = .monday
+        self.updateBadge()
+        self.menuNeedsUpdate(self.statusMenu)
+        guard self.english, self.window.appearance?.name == .darkAqua,
+          NSApp.mainMenu?.items.contains(where: { $0.submenu?.title == "File" }) == true,
+          self.statusItem.button?.title == " Last week",
+          self.statusMenu.items.first?.title == "Monday recap",
+          self.statusItem.button?.image?.isTemplate == true
+        else {
+          self.endCheck("English application menu, status menu or dark window")
+          return
+        }
+        self.statusItem.button?.performClick(nil)
+        self.later(620) {
+          self.verifyJS(
+            """
+            assert(get('quickTitle').textContent==='Monday recap','English status click')
+            assert(get('quickPeriod')?.textContent.includes('last week'),'Monday range')
+            push('closeQuick')
+            assert(window.beforeQuick===JSON.stringify(stateCopy()),'replay position')
+            return 'English menus and Monday recap, dark window'
+            """
+          ) { self.endCheck() }
         }
       }
     }

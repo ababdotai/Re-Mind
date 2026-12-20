@@ -2,16 +2,19 @@
 
 // One time vocabulary shared by the digest, both maps and the daybook.
 const timeRanges = [
-  ['today', '今天', 0],
-  ['yesterday', '昨天', 1],
-  ['week', '本周', 'week'],
-  ['previous', '上周', 'previous'],
-  ['seven', '近 7 天', 7],
-  ['month', '近 30 天', 30],
-  ['year', '近一年', 365],
+  { key: 'today', days: 0, label: ['今天', 'Today'] },
+  { key: 'yesterday', days: 1, label: ['昨天', 'Yesterday'] },
+  { key: 'week', days: 'week', label: ['本周', 'This week'] },
+  { key: 'previous', days: 'previous', label: ['上周', 'Last week'] },
+  { key: 'seven', days: 7, label: ['近 7 天', '7 days'] },
+  { key: 'month', days: 30, label: ['近 30 天', '30 days'] },
+  { key: 'year', days: 365, label: ['近一年', '1 year'] },
 ]
+function rangeCaption(key) {
+  return ui(...timeRanges.find((range) => range.key === key).label)
+}
 function standardRange(key) {
-  if (timeRanges.some(([id]) => id === key)) return key
+  if (timeRanges.some((range) => range.key === key)) return key
   if (key === 'lastDay' || key === 'recentSession') {
     const from = rangeFor(key).from
     return from >= today ? 'today' : from >= today - DAY ? 'yesterday' : rangeContaining(from)
@@ -20,17 +23,19 @@ function standardRange(key) {
 }
 function drawPeriodRow(current) {
   const range = $('periodList')
-  const custom = !timeRanges.some(([k]) => k === current)
+  const custom = !timeRanges.some(({ key }) => key === current)
   if (!range.children.length || custom || range.querySelector('[data-special]'))
     range.innerHTML =
       (custom
         ? '<button data-special data-period="' +
           current +
           '">' +
-          (current === 'recentSession' ? '离开前' : '上次') +
+          (current === 'recentSession' ? ui('离开前', 'Before the break') : ui('上次', 'Last active day')) +
           '</button>'
         : '') +
-      timeRanges.map(([k, label]) => '<button data-period="' + k + '">' + label + '</button>').join('')
+      timeRanges
+        .map(({ key, label }) => '<button data-period="' + key + '">' + ui(...label) + '</button>')
+        .join('')
   for (const btn of range.children) btn.setAttribute('aria-pressed', String(btn.dataset.period === current))
 }
 function drawResumeLine() {
@@ -46,21 +51,25 @@ function drawResumeLine() {
   box.innerHTML =
     '<span class="lineLabel">' +
     ic('return') +
-    '上次停在</span>' +
+    ui('上次停在', 'Last time') +
+    '</span>' +
     '<button id="lastDetails" title="' +
     esc(title + ' · ' + stamp) +
     '">' +
     esc(title) +
     '</button>' +
-    link(task.last.id, '接着做')
+    link(task.last.id, ui('接着做', 'Resume'))
   $('lastDetails').onclick = () => taskDetail(task)
   const anchor = box.querySelector('a')
-  if (anchor) anchor.title = '在 ' + task.source + ' 打开原会话'
+  if (anchor) anchor.title = ui(`在 ${task.source} 打开原会话`, `Open chat in ${task.source}`)
 }
 function setupRecall() {
   for (const host of ['spans', 'periods', 'logperiods']) {
     $(host).innerHTML = timeRanges
-      .map(([k, label, n]) => '<button data-range="' + k + '" data-days="' + n + '">' + label + '</button>')
+      .map(
+        ({ key, days, label }) =>
+          '<button data-range="' + key + '" data-days="' + days + '">' + ui(...label) + '</button>',
+      )
       .join('')
   }
   $('periodList').onclick = (e) => {
@@ -109,29 +118,84 @@ function setupRecall() {
 }
 function mapGuide() {
   show(
-    '怎样读话题地图',
-    '<p>从中心沿分支向外看。点一个话题，右侧会列出相关问题；点「沿时间追踪」查看它是怎么演变的。</p><p>拖动平移，使用加减号缩放。点中心回到总览，点「全部话题」可搜索具体问题。</p>',
+    ui('怎样读话题地图', 'Reading the topic map'),
+    '<p>' +
+      ui(
+        '从中心沿分支向外看。点一个话题，右侧会列出相关问题；点「沿时间追踪」查看它是怎么演变的。',
+        'Follow a branch from the center. Choose a topic to see its questions, then select Follow in time to explore its history.',
+      ) +
+      '</p><p>' +
+      ui(
+        '拖动平移，使用加减号缩放。点中心回到总览，点「全部话题」可搜索具体问题。',
+        'Drag to pan and use + or − to zoom. Click the center to return to the overview. All topics lets you search for a specific question.',
+      ) +
+      '</p>',
   )
 }
+// Reminder routing uses stable keys even when the labels change.
 const moments = [
-  ['monday', '周一开工', '上周推进了什么，还有哪些问题没再提起', '周一开工'],
-  ['morning', '平日早晨', '接上最近一个有记录的日子', '晨间回顾'],
-  ['afternoon', '午后回来', '12 至 16 点，接着离开前的讨论', '午后回来'],
-  ['resumed', '离开一阵后', '回来时先看上次停在哪儿', '回到上次的问题'],
+  {
+    key: 'monday',
+    title: ['周一开工', 'Monday morning'],
+    description: [
+      '上周推进了什么，还有哪些问题没再提起',
+      'See last week’s progress and questions you left open.',
+    ],
+    heading: ['周一开工', 'Monday recap'],
+  },
+  {
+    key: 'morning',
+    title: ['平日早晨', 'Other mornings'],
+    description: ['接上最近一个有记录的日子', 'Return to the last day with activity.'],
+    heading: ['晨间回顾', 'Morning recap'],
+  },
+  {
+    key: 'afternoon',
+    title: ['午后回来', 'Afternoon'],
+    description: ['12 至 16 点，接着离开前的讨论', 'Resume your last chat from noon to 4 pm.'],
+    heading: ['午后回来', 'Afternoon recap'],
+  },
+  {
+    key: 'resumed',
+    title: ['离开一阵后', 'After a break'],
+    description: ['回来时先看上次停在哪儿', 'Pick up where you left off.'],
+    heading: ['回到上次的问题', 'Welcome back'],
+  },
 ]
+// Older app builds sent the Chinese title instead of the key.
+function reminderKey(value) {
+  return moments.find(({ key, heading }) => value === key || value === heading[0])?.key || ''
+}
+function reminderTitle(key) {
+  const moment = moments.find((m) => m.key === key)
+  return moment ? ui(...moment.heading) : ui('此刻回顾', 'Quick recap')
+}
 function syncReminderLabel() {
   const disabled = !!prefs.quiet
   const button = $('moment')
   button.innerHTML =
-    ic(disabled ? 'bellOff' : 'bell') + '<span>' + (disabled ? '提醒已暂停' : '主动提醒') + '</span>'
-  button.setAttribute('aria-label', disabled ? '主动提醒已暂停，查看时机' : '主动提醒和回顾时机')
-  button.title = disabled ? '提醒已暂停，点此开启' : '主动提醒已开启，点此选择回顾时机'
+    ic(disabled ? 'bellOff' : 'bell') +
+    '<span>' +
+    (disabled ? ui('提醒已暂停', 'Paused') : ui('主动提醒', 'Reminders')) +
+    '</span>'
+  button.setAttribute(
+    'aria-label',
+    disabled
+      ? ui('主动提醒已暂停，查看时机', 'Reminders paused. Manage reminders')
+      : ui('主动提醒和回顾时机', 'Manage reminders and timing'),
+  )
+  button.title = disabled
+    ? ui('提醒已暂停，点此开启', 'Reminders paused. Click to enable')
+    : ui('主动提醒已开启，点此选择回顾时机', 'Reminders on. Click to choose when')
   if ($('notifyToggle')) $('notifyToggle').checked = !disabled
   if ($('momentToggle')) $('momentToggle').checked = !disabled
   if ($('momentState'))
     $('momentState').textContent = disabled
-      ? '已暂停，仍可随时点「立即回顾」。'
-      : '切回 Codex 或唤醒 Mac 时，菜单栏会提示你。'
+      ? ui('已暂停，仍可随时点「立即回顾」。', 'Reminders paused. You can still use Recap now.')
+      : ui(
+          '切回 Codex 或唤醒 Mac 时，菜单栏会提示你。',
+          'Get a reminder when you return to Codex or wake your Mac.',
+        )
   all('[data-moment-toggle]').forEach((b) => {
     b.checked = !prefs.disabledMoments?.includes(b.dataset.momentToggle)
     b.disabled = disabled
@@ -139,36 +203,55 @@ function syncReminderLabel() {
 }
 function setQuiet(value) {
   prefs.quiet = !!value
-  if (!value && moments.every(([k]) => prefs.disabledMoments?.includes(k))) prefs.disabledMoments = []
+  if (!value && moments.every(({ key }) => prefs.disabledMoments?.includes(key))) prefs.disabledMoments = []
   syncReminderLabel()
 }
 function reminderSettings() {
   const enabled = native
-    ? '<label class="momentSwitch"><span>菜单栏主动提醒<small id="momentState"></small></span><input id="momentToggle" type="checkbox" role="switch"></label>'
-    : '<p class="note">离线预览。打开 Mac 应用后可选择主动提醒的时机。</p>'
+    ? '<label class="momentSwitch"><span>' +
+      ui('菜单栏主动提醒', 'Menu bar reminders') +
+      '<small id="momentState"></small></span><input id="momentToggle" type="checkbox" role="switch"></label>'
+    : '<p class="note">' +
+      ui(
+        '离线预览。打开 Mac 应用后可选择主动提醒的时机。',
+        'Offline preview. Open the Mac app to choose when to get reminders.',
+      ) +
+      '</p>'
   show(
-    '主动提醒',
+    ui('主动提醒', 'Reminders'),
     enabled +
       '<div class="momentList">' +
       moments
         .map(
-          ([key, title, reason], i) =>
+          ({ key, title, description }, i) =>
             '<div class="momentRow"><button data-moment="' +
             i +
             '"><strong>' +
-            title +
+            ui(...title) +
             '</strong><span>' +
-            reason +
-            '</span><small>预览 ' +
+            ui(...description) +
+            '</span><small>' +
+            ui('预览', 'Preview') +
+            ' ' +
             ic('right') +
             '</small></button>' +
             (native
-              ? '<input type="checkbox" aria-label="' + title + '提醒" data-moment-toggle="' + key + '">'
+              ? '<input type="checkbox" aria-label="' +
+                ui(...title) +
+                ui('提醒', ' reminder') +
+                '" data-moment-toggle="' +
+                key +
+                '">'
               : '') +
             '</div>',
         )
         .join('') +
-      '</div><p class="note momentHelp">早晨当天首次提问前提醒。其他时段需离开至少 45 分钟。专注、频繁切换或上海时间 23 点到次日 6 点保持安静，提示间隔至少 90 分钟。</p>',
+      '</div><p class="note momentHelp">' +
+      ui(
+        '早晨当天首次提问前提醒。其他时段需离开至少 45 分钟。专注、频繁切换或上海时间 23 点到次日 6 点保持安静，提示间隔至少 90 分钟。',
+        'Morning recaps come before your first prompt. Other reminders follow a 45-minute break. They stay at least 90 minutes apart and pause during focus, rapid switching and 11 pm–6 am Shanghai time.',
+      ) +
+      '</p>',
   )
   syncReminderLabel()
   if ($('momentToggle'))
@@ -183,7 +266,7 @@ function reminderSettings() {
         if (b.checked) mutedKeys.delete(b.dataset.momentToggle)
         else mutedKeys.add(b.dataset.momentToggle)
         prefs.disabledMoments = [...mutedKeys]
-        if (moments.every(([k]) => mutedKeys.has(k))) prefs.quiet = true
+        if (moments.every(({ key }) => mutedKeys.has(key))) prefs.quiet = true
         syncReminderLabel()
         savePreferences()
       }),
@@ -192,7 +275,7 @@ function reminderSettings() {
     (b) =>
       (b.onclick = () => {
         $('modal').close()
-        instantRecap(moments[+b.dataset.moment][3])
+        instantRecap(moments[+b.dataset.moment].key)
       }),
   )
 }
@@ -205,13 +288,16 @@ let quickTicket = 0,
 function instantRecap(reason = '') {
   if (!payload) return
   stopMoving()
-  quickReason = reason
+  quickReason = reminderKey(reason)
   const ticket = ++quickTicket
   const dialog = $('quick')
   if (!dialog.open) dialog.showModal()
-  $('quickTitle').textContent = reason || '此刻回顾'
-  $('quickWhen').textContent = '正在核对本机记录…'
-  $('quickBody').innerHTML = '<p class="pendingRead">正在找上次的进展和可以继续的问题。</p>'
+  $('quickTitle').textContent = reminderTitle(quickReason)
+  $('quickWhen').textContent = ui('正在核对本机记录…', 'Checking local activity…')
+  $('quickBody').innerHTML =
+    '<p class="pendingRead">' +
+    ui('正在找上次的进展和可以继续的问题。', 'Finding your latest progress and a question to revisit.') +
+    '</p>'
   dialog.setAttribute('aria-busy', 'true')
   dialog.scrollTop = 0
   $('closeQuick').focus({ preventScroll: true })
@@ -220,7 +306,17 @@ function instantRecap(reason = '') {
     deliverInstant({ ticket })
     return
   }
-  quickTimer = setTimeout(() => deliverInstant({ ticket, warning: '本次读取较慢，先显示上次的记录。' }), 6000)
+  quickTimer = setTimeout(
+    () =>
+      deliverInstant({
+        ticket,
+        warning: ui(
+          '本次读取较慢，先显示上次的记录。',
+          'Reading is taking longer than usual. Showing the last available entries.',
+        ),
+      }),
+    6000,
+  )
   send('instant', { ticket })
 }
 // A native menu command must bring its destination to the front, without
@@ -230,7 +326,10 @@ function fromMenu(action) {
     if ($('quick').open) closeInstant()
     if ($('modal').open && $('copyText')) {
       $('copyText').focus()
-      $('copied').textContent = '草稿还在，先复制或关闭它再切换。'
+      $('copied').textContent = ui(
+        '草稿还在，先复制或关闭它再切换。',
+        'Your draft is still here. Copy or close it before switching.',
+      )
       return
     }
     if ($('modal').open) $('modal').close()
@@ -258,12 +357,12 @@ function deliverInstant(result) {
       drawDigest()
     }
     $('recapNow').classList.remove('pending')
-    $('recapNow').title = '立即回顾 · ⌘R'
+    $('recapNow').title = ui('立即回顾 · ⌘R', 'Recap now · ⌘R')
     publishNote()
     send('instantDisplayed', { time: clockNow })
   }
   $('quick').setAttribute('aria-busy', 'false')
-  renderInstant(quickReason, result.warning || payload.warning)
+  renderInstant(quickReason, warningText(result.warning || payload.warning))
 }
 function renderInstant(reason, warning) {
   const active = wholeHistory.filter((r) => (!T.skipExtras || !r.extra) && !muted(keyFor(r)))
@@ -275,7 +374,7 @@ function renderInstant(reason, warning) {
   const box = $('quickBody')
   const draftOpen = !!$('copyText') && $('modal').open
   const alert = warning ? '<p class="quickAlert">' + esc(warning) + '</p>' : ''
-  const status = native ? '更新至 ' : '离线记录 · '
+  const status = native ? ui('更新至', 'Updated') + ' ' : ui('离线记录 ·', 'Offline ·') + ' '
   const stamp =
     bounds && rows.length
       ? day(rows[0].t) === day(rows.at(-1).t)
@@ -287,9 +386,11 @@ function renderInstant(reason, warning) {
     box.innerHTML =
       alert +
       '<section class="quickEmpty"><h3>' +
-      (wholeHistory.length ? '这里暂时没有待回顾的任务。' : '还没有可回顾的对话。') +
+      (wholeHistory.length
+        ? ui('这里暂时没有待回顾的任务。', 'No tasks to revisit just now.')
+        : ui('还没有可回顾的对话。', 'No conversations to recap yet.')) +
       '</h3><button id="quickInspect" class="plain">' +
-      (wholeHistory.length ? '查看全部记录' : '查看数据来源') +
+      (wholeHistory.length ? ui('查看全部记录', 'View all entries') : ui('查看数据来源', 'Check sources')) +
       ic('right') +
       '</button></section>'
     if (draftOpen) $('quickInspect').remove()
@@ -337,22 +438,30 @@ function renderInstant(reason, warning) {
     '</h3>' +
     followup +
     '<div class="quickActions">' +
-    link(r.id, '打开原会话') +
-    (!draftOpen ? '<button id="quickDraft">' + ic('pen') + '接续草稿</button>' : '') +
+    link(r.id, ui('打开原会话', 'Open chat')) +
+    (!draftOpen
+      ? '<button id="quickDraft">' + ic('pen') + ui('接续草稿', 'Draft follow-up') + '</button>'
+      : '') +
     '</div></div>' +
     (memo && dateNum(memo.at) <= cut
-      ? '<p class="quickMemo">留给自己　' + esc(narrowLabel(memo.text, 75)) + '</p>'
+      ? '<p class="quickMemo">' +
+        ui('留给自己', 'Note to self') +
+        '　' +
+        esc(narrowLabel(memo.text, 75)) +
+        '</p>'
       : '') +
     (recent.length
-      ? '<section class="recentWork"><h4>最近还在做</h4>' +
+      ? '<section class="recentWork"><h4>' +
+        ui('最近还在做', 'Also on your mind') +
+        '</h4>' +
         recent
           .map(
             (t) =>
               '<a class="recentLine" href="codex://threads/' +
               t.last.id +
-              '" title="在 ' +
-              esc(t.source) +
-              ' 中继续"><time>' +
+              '" title="' +
+              esc(ui(`在 ${t.source} 中继续`, `Continue in ${t.source}`)) +
+              '"><time>' +
               short(t.last.t) +
               '</time><span><b>' +
               esc(displayName(t.name)) +
@@ -366,25 +475,27 @@ function renderInstant(reason, warning) {
         '</section>'
       : '') +
     (q
-      ? '<section class="quickOld"><div><h4>值得再想想　<span>' +
+      ? '<section class="quickOld"><div><h4>' +
+        ui('值得再想想', 'Worth another look') +
+        '　<span>' +
         short(q.t) +
         ' · ' +
         esc(displayName(q.topic)) +
         '</span></h4><h3>' +
-        esc(story?.title.replace('|', '') || q.intent) +
+        esc(story?.title.replace(/([a-z0-9])\|(?=[a-z0-9])/gi, '$1 ').replaceAll('|', '') || q.intent) +
         '</h3>' +
         (story?.lead ? '<p>' + esc(story.lead) + '</p>' : '') +
         '</div>' +
         (draftOpen
-          ? link(q.id, '打开原会话')
-          : '<button id="quickQuestion">继续追问 ' + ic('arrow') + '</button>') +
+          ? link(q.id, ui('打开原会话', 'Open chat'))
+          : '<button id="quickQuestion">' + ui('继续追问', 'Follow up') + ' ' + ic('arrow') + '</button>') +
         '</section>'
       : '')
   if (reason && !draftOpen) {
     const period = document.createElement('button')
     period.id = 'quickPeriod'
     period.className = 'plain'
-    period.innerHTML = '查看' + esc(bounds.label) + ic('arrow')
+    period.innerHTML = esc(ui('查看' + bounds.label, 'View ' + bounds.label.toLowerCase())) + ic('arrow')
     period.onclick = () => {
       closeInstant()
       recap(reason)
@@ -397,7 +508,7 @@ function renderInstant(reason, warning) {
       const holder = $('quickReply').firstChild
       holder._previous = previous?.last
       holder._cut = cut
-    } else $('quickReply').textContent = '上次输入 · ' + (r.excerpt || r.intent)
+    } else $('quickReply').textContent = ui('上次输入 ·', 'Last prompt ·') + ' ' + (r.excerpt || r.intent)
   }
   if ($('quickDraft'))
     $('quickDraft').onclick = () => {

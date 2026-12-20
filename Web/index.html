@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Re:Mind · AI 对话回顾</title>
+    <title data-en="Re:Mind · AI conversation recap">Re:Mind · AI 对话回顾</title>
     <meta name="description" content="Re:Mind -- Proactively Helping Recap Your Mind Across Agents" />
     <link rel="stylesheet" href="paper.css" />
     <link rel="stylesheet" href="time.css" />
@@ -20,25 +20,58 @@
         <button
           id="home"
           aria-label="Re:Mind · 对话回顾"
+          data-en-label="Re:Mind · Conversation recap"
           title="Re:Mind -- Proactively Helping Recap Your Mind Across Agents"
         >
           <img src="signature-color.svg" alt="" width="32" height="32" />
           <span>Re<b>:</b>Mind</span>
         </button>
-        <nav id="pages" aria-label="主要功能">
-          <button id="returnHome" data-page="recap" aria-pressed="true">对话回顾</button>
-          <button data-page="time" aria-pressed="false">时间地图</button>
-          <button data-page="map" aria-pressed="false">话题地图</button>
-          <button data-page="log" aria-pressed="false">观察日志</button>
+        <nav id="pages" aria-label="主要功能" data-en-label="Main navigation">
+          <button id="returnHome" data-page="recap" aria-pressed="true" data-en="Recap">对话回顾</button>
+          <button data-page="time" aria-pressed="false" data-en="Time map">时间地图</button>
+          <button data-page="map" aria-pressed="false" data-en="Topic map">话题地图</button>
+          <button data-page="log" aria-pressed="false" data-en="Journal">观察日志</button>
         </nav>
         <div class="tools">
-          <button class="square" id="find" title="查找 · ⌘K" aria-label="搜索话题和任务">
+          <button
+            class="square"
+            id="find"
+            title="查找 · ⌘K"
+            data-en-title="Search · ⌘K"
+            aria-label="搜索话题和任务"
+            data-en-label="Search topics and tasks"
+          >
             <i data-ic="search"></i>
           </button>
-          <button id="moment" aria-label="主动提醒" title="主动提醒与回顾时机">
-            <i data-ic="bell"></i><span>主动提醒</span>
+          <button
+            id="moment"
+            aria-label="主动提醒"
+            data-en-label="Reminders"
+            title="主动提醒与回顾时机"
+            data-en-title="Reminders and timing"
+          >
+            <i data-ic="bell"></i><span data-en="Reminders">主动提醒</span>
           </button>
-          <button class="square" id="settings" aria-label="设置与数据来源" title="设置与数据来源">
+          <button id="languageSwitch" type="button" title="切换到英文" aria-label="切换到英文">
+            <i data-ic="globe"></i><span>中</span>
+          </button>
+          <button
+            id="themeSwitch"
+            class="square"
+            type="button"
+            title="切换到深色模式"
+            aria-label="切换到深色模式"
+          >
+            <i data-ic="moon"></i>
+          </button>
+          <button
+            class="square"
+            id="settings"
+            aria-label="设置与数据来源"
+            data-en-label="Settings and sources"
+            title="设置与数据来源"
+            data-en-title="Settings and sources"
+          >
             <i data-ic="settings"></i>
           </button>
           <button
@@ -46,57 +79,83 @@
             class="action"
             aria-haspopup="dialog"
             title="立即回顾 · ⌘R"
+            data-en-title="Recap now · ⌘R"
             aria-keyshortcuts="Meta+r"
           >
-            <i data-ic="return"></i>立即回顾<kbd>⌘R</kbd>
+            <i data-ic="return"></i><span data-en="Recap now">立即回顾</span><kbd>⌘R</kbd>
           </button>
         </div>
       </div>
     </header>
     <main id="atlas">
-      <section id="recapHome" aria-label="话题与任务回顾">
+      <section id="recapHome" aria-label="话题与任务回顾" data-en-label="Topic and task recap">
         <div id="folio">
           <div class="folioTitle">
             <div class="headingGroup">
-              <h1 id="periodTitle">对话回顾</h1>
+              <h1 id="periodTitle" data-en="Recap">对话回顾</h1>
               <div class="periodMeta">
                 <span id="periodDates"></span>
-                <button id="recapSources" title="查看数据来源"></button>
+                <button id="recapSources" title="查看数据来源" data-en-title="View sources"></button>
               </div>
             </div>
-            <div id="periodList" role="group" aria-label="回顾时段"></div>
+            <div id="periodList" role="group" aria-label="回顾时段" data-en-label="Recap period"></div>
           </div>
           <div id="recapAlert" hidden></div>
           <div class="spread">
             <div id="digest">
               <div id="resumeLine" hidden></div>
               <div class="indexLine">
-                <div class="digestModes" role="group" aria-label="整理方式">
-                  <button id="byTopic" aria-pressed="true">话题 <span id="topicTotal"></span></button>
-                  <button id="byTask" aria-pressed="false">任务 <span id="taskTotal"></span></button>
+                <div class="digestModes" role="group" aria-label="整理方式" data-en-label="Group by">
+                  <button id="byTopic" aria-pressed="true" data-en="Topics">
+                    话题 <span id="topicTotal"></span>
+                  </button>
+                  <button id="byTask" aria-pressed="false" data-en="Tasks">
+                    任务 <span id="taskTotal"></span>
+                  </button>
                 </div>
-                <button id="sortRows" title="更改顺序"><i data-ic="sort"></i><span>重点在前</span></button>
+                <button id="sortRows" title="更改顺序" data-en-title="Change sort order">
+                  <i data-ic="sort"></i><span data-en="Priority first">重点在前</span>
+                </button>
               </div>
-              <div id="recapList" aria-label="回顾条目"></div>
+              <div id="recapList" aria-label="回顾条目" data-en-label="Recap entries"></div>
               <button id="moreTopics" hidden></button>
             </div>
-            <aside id="marginNote" aria-label="值得再看的问题"></aside>
+            <aside id="marginNote" aria-label="值得再看的问题" data-en-label="Questions to revisit"></aside>
           </div>
         </div>
       </section>
       <div id="intro" hidden></div>
       <div id="space" hidden>
-        <section class="surface temporal" id="temporal" aria-label="注意力时间地图">
+        <section
+          class="surface temporal"
+          id="temporal"
+          aria-label="注意力时间地图"
+          data-en-label="Attention over time"
+        >
           <div class="toolsline">
-            <div id="spans" class="segment" role="group" aria-label="时间范围"></div>
-            <button id="periodStat" aria-label="查看范围和切换口径"></button>
+            <div
+              id="spans"
+              class="segment"
+              role="group"
+              aria-label="时间范围"
+              data-en-label="Time range"
+            ></div>
+            <button
+              id="periodStat"
+              aria-label="查看范围和切换口径"
+              data-en-label="How periods and switches are counted"
+            ></button>
           </div>
           <div id="episode">
             <div class="episodeTitle">
               <div class="where">
-                <button id="backWindow" aria-label="上一段"></button
-                ><button id="pickWindow" aria-label="选择日期或片段"></button
-                ><button id="nextWindow" aria-label="下一段"></button>
+                <button id="backWindow" aria-label="上一段" data-en-label="Previous segment"></button
+                ><button
+                  id="pickWindow"
+                  aria-label="选择日期或片段"
+                  data-en-label="Choose a day or segment"
+                ></button
+                ><button id="nextWindow" aria-label="下一段" data-en-label="Next segment"></button>
               </div>
               <button id="resetRoute" hidden></button>
               <div id="quoteLine"></div>
@@ -106,6 +165,7 @@
               id="routeBody"
               role="region"
               aria-label="每条横线是一个话题，按从左到右的顺序查看意图。按左右键逐步回看。"
+              data-en-label="Each row is a topic. Read intents from left to right or step through them with the arrow keys."
               tabindex="0"
             >
               <div id="routeAxis"></div>
@@ -113,9 +173,13 @@
             </div>
             <div id="trailer">
               <div class="playbuttons">
-                <button id="tPrev" aria-label="上一个意图"></button>
-                <button id="tPlay" aria-label="从这段开头播放"></button>
-                <button id="tNext" aria-label="下一个意图"></button>
+                <button id="tPrev" aria-label="上一个意图" data-en-label="Previous intent"></button>
+                <button
+                  id="tPlay"
+                  aria-label="从这段开头播放"
+                  data-en-label="Play from the start of this segment"
+                ></button>
+                <button id="tNext" aria-label="下一个意图" data-en-label="Next intent"></button>
               </div>
               <div class="sliderHolder" id="seek">
                 <div id="miniroute"></div>
@@ -126,40 +190,61 @@
                   max="72"
                   step="1"
                   aria-label="按意图顺序回看，方向键逐步切换"
+                  data-en-label="Replay in order. Use the arrow keys to step through intents."
                 />
               </div>
               <span id="progressTime"></span>
-              <select id="tSpeed" aria-label="回放速度">
+              <select id="tSpeed" aria-label="回放速度" data-en-label="Playback speed">
                 <option value="1650">1×</option>
                 <option value="825">2×</option>
                 <option value="412">4×</option>
               </select>
-              <button id="tLive">回到最新</button>
+              <button id="tLive" data-en="Latest">回到最新</button>
             </div>
             <div id="tCaption"><span id="sceneText"></span><button id="tLocate"></button></div>
           </div>
           <div id="timebottom">
             <div id="oldHeadline">
-              <h2>后来，还问过吗？</h2>
-              <button id="traceLegend" title="查看读图说明">
-                <i class="solidSample"></i>问过这个问题 <i class="hollowSample"></i>同话题，换了问题</button
-              ><button id="allIntents">全部意图</button>
+              <h2 data-en="Did you ask again?">后来，还问过吗？</h2>
+              <button id="traceLegend" title="查看读图说明" data-en-title="How to read the map">
+                <i class="solidSample"></i><span data-en="Same question">问过这个问题</span>
+                <i class="hollowSample"></i
+                ><span data-en="New question, same topic">同话题，换了问题</span></button
+              ><button id="allIntents" data-en="All intents">全部意图</button>
             </div>
             <div class="calrow">
               <div id="calname"></div>
               <div id="caldays"></div>
-              <div id="ageTitle">距上次</div>
+              <div id="ageTitle" data-en="Last seen">距上次</div>
             </div>
             <div id="fadeRows"></div>
             <div id="calcaption"></div>
           </div>
         </section>
-        <section class="surface" id="classic" hidden aria-label="可缩放思维地图">
+        <section
+          class="surface"
+          id="classic"
+          hidden
+          aria-label="可缩放思维地图"
+          data-en-label="Interactive topic map"
+        >
           <div class="mapbar">
-            <div id="periods" class="segment" role="group" aria-label="时间范围"></div>
+            <div
+              id="periods"
+              class="segment"
+              role="group"
+              aria-label="时间范围"
+              data-en-label="Time range"
+            ></div>
             <div id="figures"></div>
           </div>
-          <div id="viewport" role="region" aria-label="思维地图，可拖动、缩放或用方向键平移" tabindex="0">
+          <div
+            id="viewport"
+            role="region"
+            aria-label="思维地图，可拖动、缩放或用方向键平移"
+            data-en-label="Topic map. Drag or use the arrow keys to pan, or zoom in and out."
+            tabindex="0"
+          >
             <div id="world">
               <canvas aria-hidden="true" id="threads"></canvas
               ><svg id="sparkline" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -168,21 +253,27 @@
           </div>
           <div class="mapfoot">
             <div class="zoomgroup">
-              <button id="minus" aria-label="缩小"><i data-ic="minus"></i></button
-              ><button id="zoom" aria-label="还原到百分百">100%</button
-              ><button id="plus" aria-label="放大"><i data-ic="plus"></i></button
-              ><button id="fit" aria-label="将地图居中"><i data-ic="fit"></i></button>
+              <button id="minus" aria-label="缩小" data-en-label="Zoom out"><i data-ic="minus"></i></button
+              ><button id="zoom" aria-label="还原到百分百" data-en-label="Reset zoom to 100%">100%</button
+              ><button id="plus" aria-label="放大" data-en-label="Zoom in"><i data-ic="plus"></i></button
+              ><button id="fit" aria-label="将地图居中" data-en-label="Center the map">
+                <i data-ic="fit"></i>
+              </button>
             </div>
             <div id="legend">
-              <span><b></b>话题分支</span>
+              <span><b></b><span data-en="Topic branches">话题分支</span></span>
             </div>
-            <button class="linkbtn" id="list"><i data-ic="list"></i>全部话题</button>
+            <button class="linkbtn" id="list">
+              <i data-ic="list"></i><span data-en="All topics">全部话题</span>
+            </button>
           </div>
         </section>
         <aside id="side">
           <div id="sidetop">
             <div class="row"><b class="bookmark" id="bookmark"></b></div>
-            <button class="plain" id="peek">读图说明 <i data-ic="info"></i></button>
+            <button class="plain" id="peek" data-en="How to read this">
+              读图说明 <i data-ic="info"></i>
+            </button>
           </div>
           <div id="brief" aria-live="polite"></div>
         </aside>
@@ -190,10 +281,16 @@
       <div id="logbook" class="wrap" hidden>
         <div class="row split logheading">
           <div class="logTitle">
-            <h1>观察日志</h1>
-            <button id="writeMemo"><i data-ic="pen"></i>写手记</button>
+            <h1 data-en="Journal">观察日志</h1>
+            <button id="writeMemo"><i data-ic="pen"></i><span data-en="Write a note">写手记</span></button>
           </div>
-          <div id="logperiods" class="segment" role="group" aria-label="时间范围"></div>
+          <div
+            id="logperiods"
+            class="segment"
+            role="group"
+            aria-label="时间范围"
+            data-en-label="Time range"
+          ></div>
         </div>
         <div id="observations"></div>
       </div>
@@ -202,20 +299,25 @@
     <dialog id="quick" aria-labelledby="quickTitle">
       <div class="quickHead">
         <div>
-          <h2 id="quickTitle">此刻回顾</h2>
+          <h2 id="quickTitle" data-en="Quick recap">此刻回顾</h2>
           <span id="quickWhen" role="status"></span>
         </div>
-        <button class="square" id="closeQuick" aria-label="关闭即时回顾"><i data-ic="close"></i></button>
+        <button class="square" id="closeQuick" aria-label="关闭即时回顾" data-en-label="Close quick recap">
+          <i data-ic="close"></i>
+        </button>
       </div>
       <div id="quickBody"></div>
     </dialog>
     <dialog id="modal" aria-labelledby="dt">
       <div class="dhead row split">
         <h2 id="dt"></h2>
-        <button class="square" id="close" aria-label="关闭"><i data-ic="close"></i></button>
+        <button class="square" id="close" aria-label="关闭" data-en-label="Close">
+          <i data-ic="close"></i>
+        </button>
       </div>
       <div id="detail"></div>
     </dialog>
+    <script src="locale.js"></script>
     <script src="base.js"></script>
     <script src="timeline.js"></script>
     <script src="draw.js"></script>

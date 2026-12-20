@@ -5,22 +5,22 @@ const labelDate = (t) => short(t) + ' ' + wd(t)
 const fullStamp = (t) => short(t) + ' ' + hm(t)
 const spanT = (t) =>
   t >= DAY
-    ? Math.floor(t / DAY) + ' 天'
+    ? Math.floor(t / DAY) + ' ' + ui('天', 'd')
     : t >= 3600
-      ? Math.floor(t / 3600) + ' 小时'
+      ? Math.floor(t / 3600) + ' ' + ui('小时', 'h')
       : t >= 60
-        ? Math.floor(t / 60) + ' 分钟'
+        ? Math.floor(t / 60) + ' ' + ui('分钟', 'min')
         : t > 0
-          ? t + ' 秒'
-          : '刚刚'
+          ? t + ' ' + ui('秒', 's')
+          : ui('刚刚', 'just now')
 const stepUnits = (t) =>
   t < 60
-    ? t + ' 秒'
+    ? t + ' ' + ui('秒', 's')
     : t < 3600
-      ? Math.round(t / 60) + ' 分'
+      ? Math.round(t / 60) + ' ' + ui('分', 'min')
       : t < DAY
-        ? Math.floor(t / 3600) + ' 小时'
-        : Math.floor(t / DAY) + ' 天'
+        ? Math.floor(t / 3600) + ' ' + ui('小时', 'h')
+        : Math.floor(t / DAY) + ' ' + ui('天', 'd')
 const tick = (t) => dateNum(day(t))
 const titleFor = (t) => displayName(t).split(' · ')[0] || t
 const tabColor = (r) => 'var(--' + r.cat + ')'
@@ -267,8 +267,16 @@ function jumpToEnd() {
 function stopMoving() {
   if (T.timer !== null) clearInterval(T.timer)
   T.timer = null
-  $('tPlay').innerHTML = ic('play') + '<span>回放</span>'
-  $('tPlay').setAttribute('aria-label', '播放轨迹')
+  updatePlaybackButton()
+}
+function updatePlaybackButton() {
+  const playing = !!T.timer
+  const label = playing ? ui('暂停', 'Pause') : ui('回放', 'Play')
+  $('tPlay').innerHTML = ic(playing ? 'pause' : 'play') + '<span>' + label + '</span>'
+  $('tPlay').setAttribute(
+    'aria-label',
+    playing ? ui('暂停回放', 'Pause playback') : ui('播放轨迹', 'Play timeline'),
+  )
 }
 function runTime() {
   if (T.timer) {
@@ -277,8 +285,6 @@ function runTime() {
   }
   if (T.seq.length <= 1) return
   if (T.live || T.pos === T.seq.length - 1) readPoint(T.head === T.seq.length - 1 ? 0 : T.head)
-  $('tPlay').innerHTML = ic('pause') + '<span>暂停</span>'
-  $('tPlay').setAttribute('aria-label', '暂停回放')
   T.timer = setInterval(() => {
     if (T.pos >= T.seq.length - 1) {
       stopMoving()
@@ -287,6 +293,7 @@ function runTime() {
     readPoint(T.pos + 1, false, true)
     if (T.pos === T.seq.length - 1) stopMoving()
   }, +$('tSpeed').value)
+  updatePlaybackButton()
 }
 function pageStamp(d) {
   return short(d) + ' ' + wd(d)
@@ -302,14 +309,12 @@ function drawTime(reset = false, prev = -1) {
   if (page !== 'time' || !T.seq.length) return
   $('bookmark').textContent = pageStamp(archiveEnd)
   const stats = summarize(T.rows)
-  $('periodStat').innerHTML =
-    '<b>' +
-    T.rows.length.toLocaleString() +
-    '</b> 条记录<span> · </span><b>' +
-    count(T.rows, 'topic') +
-    '</b> 个话题<span> · </span><b>' +
-    stats.turns +
-    '</b> 次切换'
+  const metric = (n, unit) => '<b>' + n.toLocaleString() + '</b> ' + unitLabel(n, unit)
+  $('periodStat').innerHTML = [
+    metric(T.rows.length, '条记录'),
+    metric(count(T.rows, 'topic'), '个话题'),
+    metric(stats.turns, '次切换'),
+  ].join('<span> · </span>')
   const ss = sliceStops(),
     u = ss[0],
     v = ss.at(-1),
@@ -323,27 +328,26 @@ function drawTime(reset = false, prev = -1) {
     '<i>⌄</i>'
   $('backWindow').disabled = T.head === 0
   $('nextWindow').disabled = T.head + ss.length >= T.seq.length
-  $('quoteLine').innerHTML = T.focus
-    ? '只看 ' + esc(titleFor(T.focus))
-    : '<b>' + step.turns + '</b> 次换话题　<b>' + step.drifts + '</b> 次话题内转向'
-  if (step.drifts === 0 && !T.focus)
-    $('quoteLine').innerHTML =
-      (oneDay && step.breaks === 0
-        ? v.end - u.t < 60
-          ? '1 分钟内，'
-          : Math.floor((v.end - u.t) / 60) + ' 分钟里，'
-        : '这段时间，') +
-      '<b>' +
-      step.turns +
-      ' 次</b>换话题'
-  if (ss.length === 1) $('quoteLine').textContent = ss[0].rows.length + ' 条记录 · 1 个意图'
+  const quote = $('quoteLine')
+  if (T.focus) quote.textContent = ui('只看 ', 'Only ') + titleFor(T.focus)
+  else if (step.drifts) {
+    quote.innerHTML = metric(step.turns, '次跨话题') + ' · ' + metric(step.drifts, '次换意图')
+  } else {
+    const minutes = Math.floor((v.end - u.t) / 60)
+    const continuous = oneDay && step.breaks === 0
+    const zh = continuous ? (minutes ? minutes + ' 分钟里，' : '1 分钟内，') : '这段时间，'
+    const en = continuous ? (minutes ? ' in ' + minutes + ' min' : ' in under a minute') : ' in this segment'
+    quote.innerHTML = ui(zh + '<b>' + step.turns + ' 次</b>换话题', metric(step.turns, '次跨话题') + en)
+  }
+  if (ss.length === 1)
+    quote.textContent = quantity(ss[0].rows.length, '条记录') + ' · ' + quantity(1, '个意图')
   if (T.bridge) {
     const diff = T.bridge[1] - T.bridge[0]
-    const amount = diff >= DAY ? '约 ' + Math.round(diff / DAY) + ' 天' : spanT(diff)
-    $('quoteLine').innerHTML = '两次提问相隔 <b>' + amount + '</b>'
+    const amount = diff >= DAY ? ui('约 ', 'about ') + quantity(Math.round(diff / DAY), '天') : spanT(diff)
+    quote.innerHTML = ui('两次提问相隔 <b>' + amount + '</b>', 'Two prompts <b>' + amount + '</b> apart')
   }
   $('resetRoute').hidden = !T.oldView && !T.focus && !T.bridge
-  $('resetRoute').innerHTML = ic('undo') + '回到原图'
+  $('resetRoute').innerHTML = ic('undo') + ui('回到原图', 'Back to map')
   $('tPrev').disabled = T.pos === 0
   $('tNext').disabled = T.pos === T.seq.length - 1
   $('tPlay').disabled = T.seq.length <= 1
@@ -363,13 +367,22 @@ function drawTime(reset = false, prev = -1) {
       titleFor(fresh.topic) +
       ' · ' +
       fresh.intent +
-      (fresh.extra ? '（轮内补充）' : '')
+      (fresh.extra ? ui('（轮内补充）', '(follow-up)') : '')
     : T.focus
-      ? '灰色断点略过了其他话题。'
-      : '每站一个意图，按先后等距排列。灰色断点表示空档。'
+      ? ui('灰色断点略过了其他话题。', 'Gray breaks skip other topics.')
+      : ui(
+          '每站一个意图，按先后等距排列。灰色断点表示空档。',
+          'Each stop is an intent, in order. Gray breaks mark gaps.',
+        )
   if (T.bridge && !fresh)
-    $('sceneText').textContent = '圈出两次相关提问，中间略去的记录已断开。关联仅供回看。'
-  $('tLocate').innerHTML = (T.focus || T.bridge ? '结束筛选' : '选一段回放') + ' ' + ic('arrow')
+    $('sceneText').textContent = ui(
+      '圈出两次相关提问，中间略去的记录已断开。关联仅供回看。',
+      'The two related questions are circled. Entries between them are skipped.',
+    )
+  $('tLocate').innerHTML =
+    (T.focus || T.bridge ? ui('结束筛选', 'Clear filter') : ui('选一段回放', 'Pick a replay')) +
+    ' ' +
+    ic('arrow')
   drawInk(reset, prev)
   drawSeek()
   drawTraces()

@@ -115,32 +115,33 @@ function collectTopics(tasks, cut) {
   })
 }
 function rangeFor(which) {
-  const week = today - ((new Date((today + 28800) * 1000).getUTCDay() + 6) % 7) * DAY
+  const week = today - ((weekdayNumber(today) + 6) % 7) * DAY
   const opts = {
-    today: ['今日回顾', today, clockNow],
-    yesterday: ['昨日回顾', today - DAY, today - 1],
-    previous: ['上周回顾', week - 7 * DAY, week - 1],
-    week: ['本周回顾', week, clockNow],
-    seven: ['近 7 天', today - 6 * DAY, clockNow],
-    month: ['近 30 天', today - 29 * DAY, clockNow],
-    year: ['近一年', today - 364 * DAY, clockNow],
+    today: [ui('今日回顾', 'Today'), today, clockNow],
+    yesterday: [ui('昨日回顾', 'Yesterday'), today - DAY, today - 1],
+    previous: [ui('上周回顾', 'Last week'), week - 7 * DAY, week - 1],
+    week: [ui('本周回顾', 'This week'), week, clockNow],
+    seven: [ui('近 7 天', 'Past 7 days'), today - 6 * DAY, clockNow],
+    month: [ui('近 30 天', 'Past 30 days'), today - 29 * DAY, clockNow],
+    year: [ui('近一年', 'Past year'), today - 364 * DAY, clockNow],
   }
   if (which === 'recentSession' || which === 'lastDay') {
     const rows = wholeHistory.filter(
       (r) => (!T.skipExtras || !r.extra) && (which !== 'lastDay' || r.t < today),
     )
     const last = rows.at(-1)
-    if (last && which === 'lastDay') opts.lastDay = ['上次回顾', tick(last.t), tick(last.t) + DAY - 1]
+    if (last && which === 'lastDay')
+      opts.lastDay = [ui('上次回顾', 'Last active day'), tick(last.t), tick(last.t) + DAY - 1]
     if (last && which === 'recentSession') {
       let first = rows.length - 1
       while (first > 0 && rows[first].t - rows[first - 1].t <= gap * 60) first--
-      opts.recentSession = ['离开前的讨论', rows[first].t, clockNow]
+      opts.recentSession = [ui('离开前的讨论', 'Before your break'), rows[first].t, clockNow]
     }
   }
   const has = (k) =>
     wholeHistory.some((r) => r.t >= opts[k][1] && r.t <= opts[k][2] && (!T.skipExtras || !r.extra))
   const auto =
-    wd(clockNow) === '周一' && has('previous')
+    weekdayNumber(clockNow) === 1 && has('previous')
       ? 'previous'
       : has('seven')
         ? 'seven'
@@ -154,11 +155,16 @@ function rangeFor(which) {
   return { key, label, from, cut, opts }
 }
 function dateRange(a, b) {
-  const label = (t) => Number(iso(t).slice(5, 7)) + ' 月 ' + Number(iso(t).slice(8, 10)) + ' 日'
+  const label = (t) => {
+    const month = Number(iso(t).slice(5, 7)),
+      date = Number(iso(t).slice(8, 10))
+    return ui(`${month} 月 ${date} 日`, `${monthName(month)} ${date}`)
+  }
   if (iso(a).slice(0, 4) !== iso(b).slice(0, 4))
     return day(a).replaceAll('-', '.') + ' — ' + day(b).replaceAll('-', '.')
   if (day(a) === day(b)) return label(a) + ' · ' + wd(a)
-  if (iso(a).slice(0, 7) === iso(b).slice(0, 7)) return label(a) + ' — ' + Number(iso(b).slice(8, 10)) + ' 日'
+  if (iso(a).slice(0, 7) === iso(b).slice(0, 7))
+    return label(a) + ' — ' + Number(iso(b).slice(8, 10)) + ui(' 日', '')
   return label(a) + ' — ' + label(b)
 }
 function resetDigest() {
@@ -172,9 +178,9 @@ function periodForReminder(kind) {
     (r) => r.t >= today - DAY && r.t < today && (!T.skipExtras || !r.extra),
   )
   const requested =
-    kind === '周一开工'
+    kind === 'monday'
       ? 'previous'
-      : kind === '晨间回顾'
+      : kind === 'morning'
         ? hasYesterday
           ? 'yesterday'
           : 'lastDay'
@@ -184,12 +190,13 @@ function periodForReminder(kind) {
     ? requested
     : 'auto'
 }
-function recap(kind = '') {
+function recap(reason = '') {
+  const kind = reminderKey(reason)
   if ($('modal').open) $('modal').close()
   if (kind) {
     D.range = periodForReminder(kind)
     D.mode = 'topic'
-    D.order = kind === '周一开工' ? 'focus' : 'recent'
+    D.order = kind === 'monday' ? 'focus' : 'recent'
     resetDigest()
   }
   changePage('recap')
@@ -230,9 +237,11 @@ function drawDigest() {
   const agents = [...new Set(D.rows.map(provider))]
   const sessions = new Set(D.rows.map((r) => JSON.stringify([provider(r), r.id]))).size
   $('recapSources').innerHTML =
-    '<i></i>' + esc(agents.join('、') || 'Codex') + (sessions ? ' · ' + sessions + ' 个会话' : '')
+    '<i></i>' +
+    esc(agents.join(ui('、', ', ')) || 'Codex') +
+    (sessions ? ' · ' + quantity(sessions, '个会话') : '')
   $('recapAlert').hidden = !payload.warning
-  $('recapAlert').textContent = payload.warning || ''
+  $('recapAlert').textContent = warningText(payload.warning)
   $('topicTotal').textContent = D.topics.length
   $('taskTotal').textContent = D.tasks.length
   drawEntries()
@@ -244,7 +253,8 @@ function drawEntries() {
   $('byTopic').setAttribute('aria-pressed', String(byTopic))
   $('byTask').setAttribute('aria-pressed', String(!byTopic))
   $('sortRows').hidden = !byTopic || D.topics.length < 2
-  $('sortRows').querySelector('span').textContent = D.order === 'focus' ? '重点在前' : '最近在前'
+  $('sortRows').querySelector('span').textContent =
+    D.order === 'focus' ? ui('重点在前', 'Priority first') : ui('最近在前', 'Recent first')
   const topics = D.topics
     .slice()
     .sort((a, b) => (D.order === 'focus' ? b.weight - a.weight : 0) || b.last.t - a.last.t)
@@ -255,8 +265,8 @@ function drawEntries() {
     const r = item.last,
       task = byTopic ? item.tasks[0] : item
     const opened = byTopic && D.expanded === item.name
-    const state = task.closed ? '已收起' : task.pinned ? '已置顶' : ''
-    const meta = byTopic ? item.tasks.length + ' 项任务' : state || short(r.t)
+    const state = task.closed ? ui('已收起', 'Hidden') : task.pinned ? ui('已置顶', 'Pinned') : ''
+    const meta = byTopic ? quantity(item.tasks.length, '项任务') : state || short(r.t)
     const title = byTopic ? displayName(item.name) : task.title
     const body = byTopic
       ? task.outcome || task.title
@@ -309,9 +319,13 @@ function drawEntries() {
   $('recapList').innerHTML =
     html ||
     '<section class="emptyDigest"><h2>' +
-      (wholeHistory.length ? '这段时间没有新对话。' : '还没有可回顾的对话。') +
+      (wholeHistory.length
+        ? ui('这段时间没有新对话。', 'No new conversations in this period.')
+        : ui('还没有可回顾的对话。', 'No conversations to recap yet.')) +
       '</h2><button class="plain" id="emptyAction">' +
-      (wholeHistory.length && D.currentKey !== 'year' ? '查看近一年' : '查看数据来源') +
+      (wholeHistory.length && D.currentKey !== 'year'
+        ? ui('查看近一年', 'See the past year')
+        : ui('查看数据来源', 'Check sources')) +
       ic('right') +
       '</button></section>'
   if ($('emptyAction'))
@@ -350,12 +364,14 @@ function drawEntries() {
       )
   })
   $('moreTopics').hidden = items.length <= 5
+  const more = Math.min(20, items.length - D.limit)
+  const subject = byTopic ? '个话题' : '项任务'
   $('moreTopics').innerHTML =
     (D.limit >= items.length
-      ? '收起'
+      ? ui('收起', 'Show less')
       : items.length <= 30
-        ? '查看全部 ' + items.length + ' 个' + (byTopic ? '话题' : '任务')
-        : '再看 ' + Math.min(20, items.length - D.limit) + ' 个' + (byTopic ? '话题' : '任务')) + ic('down')
+        ? ui('查看全部 ', 'Show all ') + quantity(items.length, subject)
+        : ui(`再看 ${more} 个${byTopic ? '话题' : '任务'}`, `Show ${more} more`)) + ic('down')
   $('moreTopics').onclick = () => {
     const collapse = D.limit >= items.length
     D.limit = collapse ? 5 : items.length <= 30 ? items.length : D.limit + 20
@@ -377,10 +393,13 @@ function taskDetail(task, cut = D.cut) {
       fullStamp(r.t) +
       '</p>' +
       (task.outcome ? '<div class="taskOutcome">' + esc(task.outcome) + '</div>' : '') +
-      '<h3>上次回复</h3><div id="detailReply"></div>' +
+      '<h3>' +
+      ui('上次回复', 'Last reply') +
+      '</h3><div id="detailReply"></div>' +
       '<details id="taskEvidence"><summary>' +
-      task.rows.length +
-      ' 条相关输入 · 节选</summary>' +
+      quantity(task.rows.length, '条相关输入') +
+      ui(' · 节选', ' · excerpts') +
+      '</summary>' +
       task.rows
         .slice()
         .reverse()
@@ -398,16 +417,28 @@ function taskDetail(task, cut = D.cut) {
         )
         .join('') +
       '</details>' +
-      '<div class="taskActions"><button id="taskReturn" class="action">接着做 ' +
+      '<div class="taskActions"><button id="taskReturn" class="action">' +
+      ui('接着做', 'Resume') +
+      ' ' +
       ic('arrow') +
       '</button>' +
-      link(r.id, '打开原会话') +
-      '<button class="plain" id="taskPin">跟进或完成</button></div></div>',
+      link(r.id, ui('打开原会话', 'Open chat')) +
+      '<button class="plain" id="taskPin">' +
+      ui('跟进或完成', 'Manage follow-up') +
+      '</button></div></div>',
   )
   if (native) requestReply(r, $('detailReply'), cut)
-  else $('detailReply').textContent = '打开本机应用可查看原回复摘录。'
+  else
+    $('detailReply').textContent = ui(
+      '打开本机应用可查看原回复摘录。',
+      'Open the Mac app to see a reply excerpt.',
+    )
   $('taskReturn').onclick = () => resumeTask(task, cut)
-  $('taskPin').textContent = task.closed ? '已收起 · 管理' : task.pinned ? '已置顶 · 管理' : '跟进或完成'
+  $('taskPin').textContent = task.closed
+    ? ui('已收起 · 管理', 'Hidden · Manage')
+    : task.pinned
+      ? ui('已置顶 · 管理', 'Pinned · Manage')
+      : ui('跟进或完成', 'Manage follow-up')
   $('taskPin').onclick = () => manageKey(keyFor(r), task)
   all('[data-source]').forEach(
     (b) => (b.onclick = () => goRecord(task.rows.at(-1 - Number(b.dataset.source)), { live: true })),
@@ -421,16 +452,15 @@ function resumeTask(task, cut = clockNow) {
     return
   }
   const name = displayName(task.name)
-  const summary = task.outcome ? '上次回顾记下的是「' + task.outcome + '」。' : ''
+  const summary = task.outcome
+    ? ui(`上次回顾记下的是「${task.outcome}」。`, `The last recap said “${task.outcome}”. `)
+    : ''
   draft(
-    '从这里继续',
-    '接着「' +
-      name +
-      '」里的任务「' +
-      task.title +
-      '」。' +
-      summary +
-      '先核对原会话和最新进展，告诉我做到哪一步、还需验证什么，再建议下一步。',
+    ui('从这里继续', 'Continue from here'),
+    ui(
+      `接着「${name}」里的任务「${task.title}」。${summary}先核对原会话和最新进展，告诉我做到哪一步、还需验证什么，再建议下一步。`,
+      `Let’s continue “${task.title}” in “${name}”. ${summary}Check the original chat and the latest progress. What have we done, what still needs verification, and what should we do next?`,
+    ),
     r.id,
     esc(fullStamp(r.t) + ' · ' + name + ' · ' + task.title),
   )
@@ -460,8 +490,14 @@ function searchTasks() {
   }
   const tasks = collectTasks(wholeHistory.filter((r) => !T.skipExtras || !r.extra))
   show(
-    '查找话题和任务',
-    '<input id="query" type="search" aria-label="查找话题和任务" placeholder="话题、任务或日期"><div id="matchCount" class="row split"><p class="note"></p><button class="plain" id="moreSearch">按意图查找</button></div><div id="results"></div>',
+    ui('查找话题和任务', 'Find topics and tasks'),
+    '<input id="query" type="search" aria-label="' +
+      ui('查找话题和任务', 'Find topics and tasks') +
+      '" placeholder="' +
+      ui('话题、任务或日期', 'Topic, task or date') +
+      '"><div id="matchCount" class="row split"><p class="note"></p><button class="plain" id="moreSearch">' +
+      ui('按意图查找', 'Search by intent') +
+      '</button></div><div id="results"></div>',
   )
   $('moreSearch').onclick = () => showIndex()
   let limit = 40
@@ -481,7 +517,8 @@ function searchTasks() {
             day(r.t).includes(q),
         ),
     )
-    $('matchCount').firstElementChild.textContent = '近一年 · ' + hits.length + ' 项任务'
+    $('matchCount').firstElementChild.textContent =
+      ui('近一年 · ', 'Past year · ') + quantity(hits.length, '项任务')
     $('results').innerHTML =
       hits
         .slice(0, limit)
@@ -501,7 +538,10 @@ function searchTasks() {
             ic('right') +
             '</div>',
         )
-        .join('') + (hits.length > limit ? '<button id="moreHits" class="plain">查看更多</button>' : '')
+        .join('') +
+      (hits.length > limit
+        ? '<button id="moreHits" class="plain">' + ui('查看更多', 'Show more') + '</button>'
+        : '')
     all('[data-taskhit]').forEach((b) => (b.onclick = () => taskDetail(hits[+b.dataset.taskhit], clockNow)))
     if ($('moreHits'))
       $('moreHits').onclick = () => {
@@ -574,19 +614,42 @@ function drawQuestion() {
     const reason =
       st?.lead ||
       (to
-        ? '后来你又回到了这个话题，接着讨论「' + narrowLabel(to.intent, 30) + '」。'
-        : known?.outcome || '上次提到这件事是在 ' + fullStamp(r.t) + '。这段时间里还没看到同一问题的后续。')
+        ? ui(
+            `后来你又回到了这个话题，接着讨论「${narrowLabel(to.intent, 30)}」。`,
+            `You returned to this topic to discuss “${narrowLabel(to.intent, 30)}”.`,
+          )
+        : known?.outcome ||
+          ui(
+            `上次提到这件事是在 ${fullStamp(r.t)}。这段时间里还没看到同一问题的后续。`,
+            `Last asked on ${fullStamp(r.t)}. No follow-up on this question appears in this period.`,
+          ))
     const route = to
       ? '<svg class="trail" viewBox="0 0 248 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M11 21C58 20 79 5 116 14S171 29 233 10" stroke-dasharray="4 5"/><path d="M220 7l14 2-9 10" stroke-linejoin="round"/><circle cx="10" cy="21" r="4.2" fill="currentColor"/><circle cx="235" cy="9" r="7" opacity=".19" fill="currentColor" stroke="none"/></svg>' +
         '<span><time>' +
         short(r.t) +
-        ' 提问</time><time>' +
+        ' ' +
+        ui('提问', 'Asked') +
+        '</time><time>' +
         short(to.t) +
-        ' 回到话题</time></span>'
-      : '<span><time>' + short(r.t) + ' 提问</time>查看当时的讨论 ' + ic('right') + '</span>'
+        ' ' +
+        ui('回到话题', 'Revisited') +
+        '</time></span>'
+      : '<span><time>' +
+        short(r.t) +
+        ' ' +
+        ui('提问', 'Asked') +
+        '</time>' +
+        ui('查看当时的讨论', 'View discussion') +
+        ' ' +
+        ic('right') +
+        '</span>'
     box.innerHTML =
       '<div class="paperNote"><div class="noteKicker">' +
-      (prefs.pins.includes(keyFor(r)) ? '置顶跟进' : earlier ? '之前的问题' : '值得再想想') +
+      (prefs.pins.includes(keyFor(r))
+        ? ui('置顶跟进', 'Pinned')
+        : earlier
+          ? ui('之前的问题', 'Earlier question')
+          : ui('值得再想想', 'Worth another look')) +
       '</div>' +
       '<div class="questionTopic">' +
       esc(displayName(r.topic)) +
@@ -596,15 +659,25 @@ function drawQuestion() {
       '</h2>' +
       '<p>' +
       esc(reason) +
-      '</p><button id="noteRoute" title="在时间地图查看" aria-label="在时间地图查看这段经历">' +
+      '</p><button id="noteRoute" title="' +
+      ui('在时间地图查看', 'Show on time map') +
+      '" aria-label="' +
+      ui('在时间地图查看这段经历', 'Show this thread on the time map') +
+      '">' +
       route +
       '</button>' +
-      '<button class="action" id="resumeQuestion">继续这个问题 ' +
+      '<button class="action" id="resumeQuestion">' +
+      ui('继续这个问题', 'Follow up') +
+      ' ' +
       ic('arrow') +
       '</button></div>' +
       '<div class="paperActions">' +
-      (D.choices.length > 1 ? '<button id="cycleQuestion">' + ic('refresh') + '换一个</button>' : '') +
-      '<button id="manageQuestion">跟进或收起</button></div>'
+      (D.choices.length > 1
+        ? '<button id="cycleQuestion">' + ic('refresh') + ui('换一个', 'Another question') + '</button>'
+        : '') +
+      '<button id="manageQuestion">' +
+      ui('跟进或收起', 'Pin or hide') +
+      '</button></div>'
     $('noteRoute').onclick = () =>
       goRecord(r, { live: true, pin: keyFor(r), bridge: to ? [r.t, to.t] : null })
     $('resumeQuestion').onclick = () => resume(r, st)
@@ -623,7 +696,9 @@ function drawQuestion() {
       ic('book') +
       '<span><small>' +
       short(dateNum(memo.at)) +
-      ' 手记</small>' +
+      ' ' +
+      ui('手记', 'Note') +
+      '</small>' +
       esc(narrowLabel(memo.text, 50)) +
       '</span>'
     btn.onclick = openMemo

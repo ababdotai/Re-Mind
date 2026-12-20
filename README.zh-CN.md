@@ -13,7 +13,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center">macOS 14+ &nbsp; · &nbsp; Codex 桌面端与 CLI &nbsp; · &nbsp; 本机处理 &nbsp; · &nbsp; 简体中文界面</p>
+<p align="center">macOS 14+ &nbsp; · &nbsp; Codex 桌面端与 CLI &nbsp; · &nbsp; 本机处理 &nbsp; · &nbsp; 中英文界面</p>
 
 ## ☕ 周一早上，接着哪件事做？
 
@@ -36,15 +36,15 @@ Re:Mind 把散落在各个对话里的内容按**话题和任务**串起来。�
 - **随时想回顾。** 在 Re:Mind 里点「立即回顾」或按 <kbd>⌘</kbd> <kbd>R</kbd>，看手头的任务、最近还在做的事，以及一个值得再想想的问题。按 Esc 回到刚才的位置。
 
 <p align="center">
-  <img src="screenshots/now-zh.png" width="380" alt="此刻回顾列出最近的飞行模式测试、其他三个话题和一个值得再想想的问题。" />
-  <img src="screenshots/reminders.png" width="380" alt="主动提醒设置中，周一开工、平日早晨、午后回来和离开一阵后均可单独开关或预览。" />
+  <img src="screenshots/now-zh.png" width="377" alt="此刻回顾列出最近的飞行模式测试、其他三个话题和一个值得再想想的问题。" />
+  <img src="screenshots/reminders-zh.png" width="386" alt="主动提醒设置中，周一开工、平日早晨、午后回来和离开一阵后均可单独开关或预览。" />
 </p>
 
 ## 🗺️ 注意力都去了哪里？
 
 周二 10:06，你问了走错路怎么办。六分钟后，你已经在改语音导览的转弯提示。打开**时间地图**，可以回放这几次切换，也能看见你后来哪天又回到了离线地图。
 
-<img src="screenshots/time-zh.png" alt="时间地图记录了 50 分钟内的七次话题切换，从 10:06 的离线走错路问题转到了 10:12 的语音提示。" width="100%" />
+<img src="screenshots/time-zh.png" alt="深色模式下的时间地图记录了 50 分钟内的七次话题切换，从 10:06 的离线走错路问题转到了 10:12 的语音提示。" width="100%" />
 
 只记得聊过什么，想不起是哪一天？从**话题地图**点进一个分支，或者按 <kbd>⌘</kbd> <kbd>K</kbd> 搜索。离开前，还可以在**观察日志**给下次的自己留一句话。
 
@@ -60,6 +60,8 @@ cd Re-Mind
 ./scripts/build.sh
 open .build/ReMind.app
 ```
+
+点顶部的**地球图标**，一键切换中文和英文。点旁边的**月亮或太阳**，切换深色和浅色。两项选择都会保存在这台 Mac 上，对话和手记保留原文。
 
 第一次打开，按 **⌘R** 看看上次停在哪里。想提前看看周一会收到什么，点「主动提醒 → 周一开工」。关闭窗口后，Re:Mind 留在菜单栏。按 **⌘Q** 完全退出，提醒随之停止。
 

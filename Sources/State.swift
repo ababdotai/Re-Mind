@@ -3,7 +3,7 @@ import Foundation
 final class JournalStore {
   let base: URL
   private(set) var preferences: [String: Any]
-  private(set) var fileWarning: String?
+  private(set) var fileWarning: [String: String]?
   init(base: URL) throws {
     self.base = base
     try FileManager.default.createDirectory(
@@ -17,7 +17,11 @@ final class JournalStore {
         preferences = decoded
       } catch {
         preferences = [:]
-        fileWarning = "偏好文件读取失败。保留原文件，本次修改只在内存中生效。"
+        fileWarning = [
+          "zh": "偏好文件读取失败。保留原文件，本次修改只在内存中生效。",
+          "en":
+            "Could not read preferences. The original file is intact. Changes will only last until you quit.",
+        ]
       }
     } else {
       preferences = [:]
@@ -52,12 +56,21 @@ enum ReturnKind: String, CaseIterable {
     case .resumed: return "resumed"
     }
   }
-  var badge: String {
+  func title(english: Bool) -> String {
+    guard english else { return rawValue }
     switch self {
-    case .monday: return "上周回顾"
-    case .morning: return "晨间回顾"
-    case .afternoon: return "午后回顾"
-    case .resumed: return "接着上次"
+    case .monday: return "Monday recap"
+    case .morning: return "Morning recap"
+    case .afternoon: return "Afternoon recap"
+    case .resumed: return "Welcome back"
+    }
+  }
+  func badge(english: Bool) -> String {
+    switch self {
+    case .monday: return english ? "Last week" : "上周回顾"
+    case .morning: return english ? "Morning" : "晨间回顾"
+    case .afternoon: return english ? "Afternoon" : "午后回顾"
+    case .resumed: return english ? "Resume" : "接着上次"
     }
   }
 }

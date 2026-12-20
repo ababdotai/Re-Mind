@@ -22,9 +22,9 @@ function drawInk(reset = false, prev = -1) {
       return (
         '<button data-lane="' +
         i +
-        '" aria-label="沿着' +
-        esc(displayName(tag)) +
-        '查看意图" style="--t:' +
+        '" aria-label="' +
+        esc(ui('沿着' + displayName(tag) + '查看意图', 'Follow intents in ' + displayName(tag))) +
+        '" style="--t:' +
         tint(s) +
         ';top:' +
         loc(s) +
@@ -76,7 +76,7 @@ function drawInk(reset = false, prev = -1) {
       const mid = x + unit / 2
       const yGap =
         unit < 79 && Math.max(y, next) > H * 0.65 ? (Math.min(y, next) < H * 0.31 ? H * 0.5 : 22) : H - 4
-      const note = off > 0 ? '略 ' + off + ' 站' : stepUnits(b.t - a.end)
+      const note = off > 0 ? ui('略 ' + off + ' 站', '+' + quantity(off, '站')) : stepUnits(b.t - a.end)
       back +=
         '<path d="M' +
         mid +
@@ -201,9 +201,8 @@ function drawInk(reset = false, prev = -1) {
       ' · ' +
       s.intent +
       ' · ' +
-      s.rows.length +
-      ' 条' +
-      (extra ? '，轮内补充' : '')
+      quantity(s.rows.length, '条') +
+      (extra ? ui('，轮内补充', ', follow-up') : '')
     const ring =
       '<svg viewBox="0 0 40 38" fill="none" aria-hidden="true"><path d="M26 4C11 1 3 9 3 18C2 33 16 36 26 34C42 30 40 5 19 4" stroke="var(--t)" stroke-width="1.9" stroke-linecap="round"/></svg>'
     but +=
@@ -326,13 +325,13 @@ function calendar() {
       len >= 2 && len <= 7
         ? wd(t)
         : len <= 1
-          ? daylabel.slice(0, 2) + ' 时'
+          ? daylabel.slice(0, 2) + ui(' 时', ':00')
           : len === 30
             ? i % 5 === 0
               ? short(t)
               : ''
             : i === 0 || iso(t).slice(5, 7) !== iso(t - step).slice(5, 7)
-              ? +iso(t).slice(5, 7) + '月'
+              ? monthName(+iso(t).slice(5, 7))
               : ''
     cols.push({
       t,
@@ -348,10 +347,9 @@ function calendar() {
     .map((c, i) => {
       const name =
         c.daylabel +
-        (len === 365 ? ' 至 ' + short(c.z - 1) : len <= 1 ? ' 时段' : '') +
+        (len === 365 ? ui(' 至 ', ' to ') + short(c.z - 1) : len <= 1 ? ui(' 时段', '') : '') +
         ' · ' +
-        c.r.length +
-        ' 条记录'
+        quantity(c.r.length, '条记录')
       return (
         '<button data-cal="' +
         i +
@@ -381,7 +379,11 @@ function calendar() {
       }),
   )
   $('calname').textContent =
-    len <= 1 ? labelDate(start) : len === 365 ? short(from) + ' 起' : short(from) + ' – ' + short(archiveEnd)
+    len <= 1
+      ? labelDate(start)
+      : len === 365
+        ? ui(short(from) + ' 起', 'From ' + short(from))
+        : short(from) + ' – ' + short(archiveEnd)
   const map = (t) => Math.min(99.2, Math.max(0.8, ((t - from) * 100) / (n * step)))
   return { map, cols, from, endX: map(asof), asof }
 }
@@ -441,11 +443,16 @@ function tailFor(key, cx) {
     last.topic +
     ' · ' +
     last.intent +
-    '，上次 ' +
+    ui('，上次 ', ', last seen ') +
     fullStamp(when) +
-    '，距此 ' +
+    ui('，距此 ', ', elapsed ') +
     age +
-    (other.length ? '，之后同话题另有 ' + other.length + ' 条' : '')
+    (other.length
+      ? ui(
+          '，之后同话题另有 ' + other.length + ' 条',
+          ', later on this topic: ' + quantity(other.length, '条'),
+        )
+      : '')
   return (
     '<button class="traceRow ' +
     (T.select === key ? 'pinned' : '') +
@@ -480,7 +487,10 @@ function drawTraces() {
   if (T.select && !marked.includes(T.select) && keys.includes(T.select))
     marked[marked.length >= 4 ? 3 : marked.length] = T.select
   $('fadeRows').innerHTML =
-    marked.map((x) => tailFor(x, cx)).join('') || '<div class="noTraces">此时还没有可以回看的意图。</div>'
+    marked.map((x) => tailFor(x, cx)).join('') ||
+    '<div class="noTraces">' +
+      ui('此时还没有可以回看的意图。', 'No earlier questions to show yet.') +
+      '</div>'
   all('[data-trace]').forEach(
     (b) =>
       (b.onclick = (e) => {
@@ -492,9 +502,15 @@ function drawTraces() {
   )
   $('calcaption').innerHTML =
     '<span>' +
-    (!T.live ? '回看至 ' + fullStamp(cx.asof) : '截至 ' + fullStamp(archiveEnd)) +
-    '　色带越淡，越久没再提。</span><button id="adjustTraces">' +
-    (T.muted.size ? '已收起 ' + T.muted.size + ' 条' : '怎么选的？') +
+    (!T.live
+      ? ui('回看至', 'Replay through') + ' ' + fullStamp(cx.asof)
+      : ui('截至', 'As of') + ' ' + fullStamp(archiveEnd)) +
+    '　' +
+    ui('色带越淡，越久没再提。', 'Fainter tracks mean longer gaps.') +
+    '</span><button id="adjustTraces">' +
+    (T.muted.size
+      ? ui('已收起 ' + T.muted.size + ' 条', T.muted.size + ' hidden')
+      : ui('怎么选的？', 'How are these chosen?')) +
     '</button>'
   $('adjustTraces').onclick = T.muted.size ? () => showIndex('hidden') : explainTrace
 }
