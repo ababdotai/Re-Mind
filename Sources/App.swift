@@ -197,37 +197,21 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     statusItem.button?.action = #selector(statusPressed(_:))
     statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
     statusItem.button?.imagePosition = .imageLeading
+    statusItem.button?.toolTip = "Re:Mind · 单击立即回顾，右键打开菜单"
+    if let url = Bundle.main.url(
+      forResource: "signature-template", withExtension: "svg", subdirectory: "Web"),
+      let mark = NSImage(contentsOf: url)
+    {
+      mark.size = NSSize(width: 18, height: 18)
+      mark.isTemplate = true
+      statusItem.button?.image = mark
+    }
     updateBadge()
   }
   func updateBadge() {
-    let waiting = pending != nil
-    statusItem.button?.title = pending.map { " " + $0.badge } ?? ""
-    statusItem.button?.toolTip = "Re:Mind · 单击立即回顾，右键打开菜单"
-    let image = NSImage(size: NSSize(width: 26, height: 20), flipped: false) { _ in
-      let pen = NSBezierPath()
-      pen.move(to: NSPoint(x: 8, y: 16))
-      pen.line(to: NSPoint(x: 3, y: 11))
-      pen.line(to: NSPoint(x: 8, y: 7))
-      pen.move(to: NSPoint(x: 3, y: 11))
-      pen.curve(
-        to: NSPoint(x: 20, y: 8), controlPoint1: NSPoint(x: 8, y: 11.5),
-        controlPoint2: NSPoint(x: 20, y: 15))
-      pen.curve(
-        to: NSPoint(x: 8, y: 3), controlPoint1: NSPoint(x: 20, y: 2),
-        controlPoint2: NSPoint(x: 15, y: 3))
-      pen.lineJoinStyle = .round
-      pen.lineWidth = 1.8
-      pen.lineCapStyle = .round
-      NSColor.labelColor.setStroke()
-      pen.stroke()
-      if waiting {
-        NSColor.systemOrange.setFill()
-        NSBezierPath(ovalIn: NSRect(x: 20, y: 14, width: 5, height: 5)).fill()
-      }
-      return true
-    }
-    image.isTemplate = !waiting
-    statusItem.button?.image = image
+    // The dot is part of the signature. A pending recap adds a short label.
+    let fallback = statusItem.button?.image == nil ? "Re:Mind" : ""
+    statusItem.button?.title = pending.map { " " + $0.badge } ?? fallback
     statusItem.button?.setAccessibilityLabel(
       pending.map { "Re:Mind · " + $0.badge } ?? "Re:Mind · 立即回顾")
   }

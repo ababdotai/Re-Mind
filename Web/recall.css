@@ -816,7 +816,7 @@ html {
   }
 }
 @media (max-width: 380px) {
-  #home svg {
+  #home img {
     display: none;
   }
   .tools .square,

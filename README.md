@@ -1,80 +1,58 @@
-# Re:Mind
+<h1 align="center">
+  <img src="screenshots/cover-en.png" alt="Re:Mind — Where did I leave off?" width="100%" />
+</h1>
 
-**Re:Mind -- Proactively Helping Recap Your Mind Across Agents**
+<p align="center">
+  <strong>Re:Mind -- Proactively Helping Recap Your Mind Across Agents</strong><br/>
+  From your Mac menu bar, pick up a Codex task or revisit a question you left open.
+</p>
 
-早上坐到电脑前，午休后切回 Codex，或在不同项目之间来回切换时，Re:Mind 帮你找回三件事。
+<p align="center">
+  <a href="#get-started"><strong>🚀 Get started</strong></a> ·
+  <a href="docs/guide.md">User guide</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-- **上次停在哪儿？** 最新任务、当时的进展和原会话入口放在一起。
-- **最近还在做什么？** 按话题和任务串起分散在多个会话里的讨论。
-- **有什么值得再想想？** 从暂时没有继续追问的问题里挑一个，保留回到原讨论的路径。
+<p align="center">macOS 14+ &nbsp; · &nbsp; Codex desktop &amp; CLI &nbsp; · &nbsp; On-device &nbsp; · &nbsp; Simplified Chinese UI</p>
 
-Re:Mind 是使用 AppKit 和 WebKit 构建的 macOS 菜单栏应用。当前接入本机 Codex 桌面端和 CLI。来自其他 Agent 的对话尚未接入。
+## ☕ Monday morning. Which chat was it?
 
-## 一键回到上下文
+By Friday, all four routes in your walking app opened in airplane mode. But buried in Tuesday’s chat was another question.
 
-在任意页面点右上角 **立即回顾**，或在 Re:Mind 内按 **⌘R**。在其他应用里，单击 Mac 菜单栏的回转箭头即可。右键或按住 Control 单击图标打开更多操作。
+> **If I miss a turn with no signal, can the app reroute me?**
 
-手动回顾会重新核对本地记录，即使正在看上个月的地图，也能看到刚才做到了哪一步。简报列出最近一项可继续的任务、最多三个其他话题和一个值得重拾的问题。缺少合适的记录时就不展示相应部分。若当前一轮尚无最终回复，会尽量单列同一会话、同一话题的上一轮结果。
+Eight Codex conversations later, it’s easy to remember that the map works and forget to test the wrong turn.
 
-点 **打开原会话** 回到 Codex，或点 **接续草稿** 编辑下一次提问。草稿可复制，应用不会代发消息。按 Esc 收起简报，回到原来的阅读位置。时间地图在打开简报时暂停，尚未发出的草稿保留在下层。
+Re:Mind groups your conversations by **topic and task**. The weekly recap puts Friday’s result beside Tuesday’s question. Click **接着做** to reopen the latest thread, or **继续这个问题** to draft a follow-up to the earlier one.
 
-## 四个常驻入口
+<img src="screenshots/week-en.png" alt="Weekly recap grouping eight Codex conversations into five topics. A note beside Offline maps brings back Tuesday’s question about a wrong turn." width="100%" />
 
-| 页面 | 主要操作 |
-| --- | --- |
-| 对话回顾 | 用「上次停在」直接接回所选时段的最后一件事。按话题或任务浏览，展开核对输入和回复。点页边便签上的时间线，查看提问后去了哪里、何时回到同一话题 |
-| 时间地图 | 点「回放」看注意力转移的顺序，或用左右方向键逐站查看。点某一站，可以校正一个提问或整段会话的话题 |
-| 话题地图 | 点一个分支查看相关问题，再沿时间追踪讨论经过 |
-| 观察日志 | 看时间分配、切换和回访，点日期或「写手记」给下次回来的自己留句话 |
+## 🔔 A quiet reminder when you come back
 
-今天、昨天、本周、上周、近 7 天、近 30 天和近一年可以直接点选。切换四个页面时沿用选定时段。上周指上一个周一到周日。本周从周一算到当前时刻。
+When you wake your Mac or switch back to Codex, a short label can appear beside the handwritten **R** in the menu bar. Click it when you’re ready.
 
-首页默认展示五个重点话题，可切为最近在前或展开全部。便签支持换一个、置顶、推迟三天或收起。收起只影响推荐，原始记录仍可查阅。
+- **Monday morning.** Revisit the past week. On other mornings, catch up on the last day you used Codex.
+- **After lunch or a long break.** Pick up the last stretch of conversation. Choose which reminders to see under **主动提醒**.
+- **Any time.** Click **立即回顾** or press <kbd>⌘</kbd> <kbd>R</kbd> in Re:Mind. See your latest task, other recent work and a question worth revisiting. Press Esc to return to your place.
 
-按 **⌘K** 查找话题、任务、提问节选或日期。按 **⌘O** 打开默认回顾，按 **⇧⌘R** 重新核对整份本地索引。打开原会话依赖本机的 `codex://threads/` 处理程序。
+<p align="center">
+  <img src="screenshots/now-en.png" width="380" alt="Recap now shows the airplane mode test, three other topics and the question about rerouting." />
+  <img src="screenshots/reminders.png" width="380" alt="Reminder settings with separate switches and previews for Mondays, other mornings, afternoons and longer breaks." />
+</p>
 
-## 主动提醒
+## 🗺️ See where your attention went
 
-点顶部 **主动提醒** 可以分别开关以下四种时机。点情境名称或「预览」，会用本机记录展示届时的简报。暂停提醒后仍可随时手动回顾。
+At 10:06 on Tuesday you asked about the wrong turn. Six minutes later you were shortening voice prompts. The **time map** lets you replay those switches and see when you returned to the topic.
 
-| 时机 | 菜单栏提示 | 单击后回顾的内容 |
-| --- | --- | --- |
-| 周一早晨 | 上周回顾 | 上个完整自然周 |
-| 其他早晨 | 晨间回顾 | 昨天，若无输入则取上一个有记录的日期 |
-| 午后回来，12 点至 16 点前 | 午后回顾 | 离开前的最后一段连续讨论 |
-| 其他时段离开一阵后 | 接着上次 | 离开前的最后一段连续讨论 |
+<img src="screenshots/time-en.png" alt="Time map tracing seven topic changes in 50 minutes. The offline detour question at 10:06 leads to audio prompts at 10:12." width="100%" />
 
-应用运行时，在切回 Codex、Mac 唤醒或用户会话重新活跃时检查。符合条件时，菜单栏图标旁出现圆点和上表中的短标题。提示不展示对话正文，也不会自行弹出主窗口。关闭窗口后应用留在菜单栏，完全退出用 **⌘Q**。没有登录启动项、后台轮询或独立定时任务。
+Remember the subject but not the date? Open the **topic map** or press <kbd>⌘</kbd> <kbd>K</kbd>. In the **journal**, leave a note for next time.
 
-时间以上海时区为准。早晨提醒要求当天还没有输入和提示。午后与一般离开提醒要求距离上次切回和最近一条输入都至少 45 分钟。23 点至次日 6 点保持安静，提醒至少间隔 90 分钟。近期连续追问同一话题或频繁切换时也会暂缓。
+> Turn on airplane mode and deliberately miss the first turn.
 
-普通打开时周一优先看上周，其余日期优先看近 7 天。对应时段无记录时，尝试其他有记录的时段。若便签来自所选时段之前，会另行标注。
+## Get started
 
-## 回顾依据与局限
-
-**会话、话题与任务。** 每条输入保留来源、会话、轮次和时间。跨会话的同名话题可以出现在同一行。自动分组使用本机词表、会话标题和上下文，再按来源、会话、话题和意图整理任务。轮内补充和紧接着的简短追问会尽量并入原任务。重点排序考虑置顶、活跃天数、输入条数、任务数和最近一次讨论。标签和任务边界可能有误。
-
-**进展。** 回顾可以叠加事先整理的任务笔记。只有来源、话题、时间和记录标识都能匹配时，笔记才参与归并。手动校正优先。显示进展还要检查这项任务的最后一条及结果时间。没有笔记时，优先展示同一轮最终回复的短摘录，找不到则保留任务标题。旧回复记录当时的说法，不代表当前已经验证。应用不会在后台重新读取 Git、实验产物或调用云端模型。
-
-**注意力。** 时间地图上方展示讨论顺序，下方按日历展示回访。时间间隔超过阈值时断开，默认 30 分钟，可改成 15 或 60 分钟。日志中前一条输入最多分到 5 分钟，末条不补时。估算可能包含等待，也会漏掉思考。未回访的原因可能是完成了、主动暂停或换了工具，便签只作提示。
-
-## 本机数据
-
-只读访问 `~/.codex/state_*.sqlite` 和 `~/.codex/thread_history_*.sqlite`，按最近 365 个自然日核对可识别的用户输入。过滤后台消息、可识别的子任务和继承内容。图片、较长输入、超大消息和缺失索引可能造成遗漏。页面资源随包提供，网页禁止对外连接。输入和回复节选会尝试遮去常见敏感信息，仅在内存中使用，仍应注意截图和屏幕共享。
-
-新安装使用 `~/Library/Application Support/ReMind/`。已有 MindMap 历史或偏好时，升级沿用 `~/Library/Application Support/MindMap/`，无需搬迁。保留原应用标识以延续系统偏好。
-
-| 文件 | 用途 |
-| --- | --- |
-| `history.json` | 可选的旧归类、词表及跨时间线索 |
-| `recap-notes.json` | 可选的任务标题、关联输入标识、可见时间和进展摘要 |
-| `preferences.json` | 手记、置顶、暂缓、完成、话题校正和界面设置 |
-
-这些文件均不随应用或源码分发。本机文件未另行加密。缺少两份可选资料时，应用仍可根据 Codex 本地索引工作。
-
-## 构建
-
-源码仓库为 [ababdotai/Re-Mind](https://github.com/ababdotai/Re-Mind)。应用文件和可执行文件分别为 `ReMind.app`、`ReMind`，产品显示名为 **Re:Mind**。需要 macOS 14 或以上及 Swift 工具链。
+You’ll need a Mac running macOS 14 or later, Xcode Command Line Tools with Swift, and local Codex conversations. Build the app from source.
 
 ```sh
 git clone https://github.com/ababdotai/Re-Mind.git
@@ -83,10 +61,12 @@ cd Re-Mind
 open .build/ReMind.app
 ```
 
-构建使用系统框架和本机临时签名，只在 `.build/` 生成应用。若已有安装版运行，先退出它以避免同时维护同一份偏好。
+Try **⌘R** for your first recap. To preview Monday morning, click **主动提醒 → 周一开工**. Close the window to keep Re:Mind in the menu bar. **⌘Q** quits the app and stops reminders.
 
-## 测试和扩展
+## 🔐 Your conversations stay on your Mac
 
-见[试用与验收](docs/验收.md)。`Sources/Journal.swift` 读取记录，`Sources/Reply.swift` 核对原回复，`Sources/State.swift` 负责提示规则和偏好，`Sources/App.swift` 连接系统菜单与页面。首页位于 `Web/digest.js` 和 `Web/journal.css`，即时回顾、提醒预览和共享时段控件位于 `Web/recall.js` 和 `Web/recall.css`。
+Re:Mind reads local Codex history in read-only mode. It needs no API key, makes no cloud model calls and never sends a draft for you. Reminders run while the app is open and follow Shanghai time.
 
-新增 AI 来源时，需要补充该来源的本机读取、稳定身份、原回复核对和回跳方式。现有首页已沿用来源与会话信息，其他来源尚未接入。
+Today Re:Mind supports **Codex only**. The screenshots use fictional conversations and sample task notes. You might have settled a question elsewhere. Pin it, snooze it or dismiss it without changing your Codex history.
+
+[How recaps work](docs/guide.md) · [Build and test](docs/development.md) · [Issues and feedback](https://github.com/ababdotai/Re-Mind/issues)

@@ -2,6 +2,10 @@ import AppKit
 
 // Reuse the journal's ink mark and paper colors in the Dock.
 let out = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+let logo = URL(fileURLWithPath: CommandLine.arguments[2])
+guard let signature = NSImage(contentsOf: logo) else {
+  fatalError("Cannot load the Re:Mind signature")
+}
 for n in [16, 32, 128, 256, 512] {
   for scale in [1, 2] {
     let side = n * scale
@@ -35,28 +39,9 @@ for n in [16, 32, 128, 256, 512] {
         }
       }
     }
-    let p = NSBezierPath()
-    p.move(to: NSPoint(x: 421, y: 755))
-    p.curve(
-      to: NSPoint(x: 230, y: 557), controlPoint1: NSPoint(x: 368, y: 710),
-      controlPoint2: NSPoint(x: 268, y: 598))
-    p.curve(
-      to: NSPoint(x: 413, y: 401), controlPoint1: NSPoint(x: 293, y: 506),
-      controlPoint2: NSPoint(x: 374, y: 443))
-    p.move(to: NSPoint(x: 250, y: 557))
-    p.curve(
-      to: NSPoint(x: 771, y: 465), controlPoint1: NSPoint(x: 462, y: 600),
-      controlPoint2: NSPoint(x: 747, y: 673))
-    p.curve(
-      to: NSPoint(x: 402, y: 267), controlPoint1: NSPoint(x: 803, y: 234),
-      controlPoint2: NSPoint(x: 542, y: 267))
-    p.lineJoinStyle = .round
-    p.lineCapStyle = .round
-    p.lineWidth = side > 64 ? 64 : 73
-    NSColor(red: 0.12, green: 0.19, blue: 0.16, alpha: 1).setStroke()
-    p.stroke()
-    NSColor(red: 0.79, green: 0.27, blue: 0.15, alpha: 1).setFill()
-    NSBezierPath(ovalIn: NSRect(x: 654, y: 679, width: 130, height: 130)).fill()
+    let extent: CGFloat = side <= 32 ? 736 : 676
+    let inset = (1024 - extent) / 2
+    signature.draw(in: NSRect(x: inset, y: inset, width: extent, height: extent))
     NSGraphicsContext.restoreGraphicsState()
     let name = "icon_\(n)x\(n)" + (scale == 2 ? "@2x" : "") + ".png"
     try rep.representation(using: .png, properties: [:])!.write(

@@ -46,11 +46,11 @@
   color: var(--pencil);
   margin-inline: 1px;
 }
-#home svg {
-  width: 35px;
-  height: 35px;
-  stroke-width: 3.2;
-  transform: rotate(-4deg);
+#home img {
+  display: block;
+}
+:root.dark #home img {
+  filter: invert(1) hue-rotate(180deg);
 }
 .tools {
   margin-left: auto;
@@ -588,7 +588,7 @@
     font-size: 22px;
     gap: 5px;
   }
-  #home svg {
+  #home img {
     width: 26px;
     height: 26px;
   }

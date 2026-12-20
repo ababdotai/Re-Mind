@@ -97,6 +97,12 @@ extension ReMindApp {
   func runChecksOnce() {
     if checked { return }
     checked = true
+    guard let mark = statusItem.button?.image, mark.isTemplate,
+      mark.size == NSSize(width: 18, height: 18)
+    else {
+      endCheck("menu bar signature")
+      return
+    }
     later(550) {
       if ProcessInfo.processInfo.environment["MM_QA_TOUR"] == "1" {
         self.tour()
@@ -106,6 +112,8 @@ extension ReMindApp {
         self.verifyJS(
           """
           assert(!get('recapHome').hidden&&get('space').hidden,'recap not first')
+          const signature = get('home').querySelector('img')
+          assert(signature && signature.naturalWidth>0 && signature.src.endsWith('/signature-color.svg'),'app signature')
           assert(get('periodTitle').textContent==='上周回顾','Monday period')
           assert(+get('topicTotal').textContent&&+get('taskTotal').textContent,'missing tasks')
           press('[data-row]');press('[data-subtask]')
@@ -284,7 +292,9 @@ extension ReMindApp {
     later {
       self.pending = .monday
       self.updateBadge()
-      guard self.statusItem.button?.title.contains("上周") == true else {
+      guard self.statusItem.button?.image?.isTemplate == true,
+        self.statusItem.button?.title.contains("上周") == true
+      else {
         self.endCheck("missing proactive label")
         return
       }
