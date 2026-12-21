@@ -17,41 +17,82 @@
 
 ## ☕ 周一早上，接着哪件事做？
 
-你在做一款城市漫步 App。周五，四条步行路线终于都能在飞行模式下打开。还记得周二问过的这句话吗？
+周五，你确认了城市漫步 App 里的四条路线都能在飞行模式下打开。周一回来，还记得周二留在另一个会话里的问题吗？
 
 > **没信号时走错了路，地图还能帮我重新规划吗？**
 
-一周的讨论散落在八个 Codex 会话里。你记得地图能用了，却差点忘了还得试着走错一次。
-
-Re:Mind 把散落在各个对话里的内容按**话题和任务**串起来。打开上周回顾，左边是周五的进展，右边的便签留着周二的问题。点「接着做」回到最近的会话，或点「继续这个问题」写下一次追问。
-
-<img src="screenshots/week-zh.png" alt="上周回顾把八个会话归入五个话题，左边是离线地图的进展，右边是走错路后能否重新规划的便签。" width="100%" />
-
-## 🔔 等你回来，轻轻提醒一下
-
-唤醒 Mac 或切回 Codex 时，如果有回顾，菜单栏里的手写 **R** 旁会出现一个短标题。想看时，点一下就好。
-
-- **周一开工。** 回顾上一个完整自然周。其他早晨，回到最近有记录的那一天。
-- **午休回来，或离开了一阵。** 接上离开前的最后一段讨论。
-- **旧问题又出现了。** 隔了几天，你在另一个会话里又提到离线地图。让 Re:Mind 把上次的问题和原回复带回来，看看走错路的测试后来做了没。
-- **随时想回顾。** 在 Re:Mind 里点「立即回顾」或按 <kbd>⌘</kbd> <kbd>R</kbd>，看手头的任务、最近还在做的事，以及一个值得再想想的问题。看完点一下手绘的「已阅」，勾上方框、撒一把彩纸，回到刚才的位置。按 Esc 可直接关闭。
-
-点顶部的**主动提醒**，先看看下次可能在什么时候、接着回顾哪个话题。想安静一会儿，点**暂停提醒**。要调整八种回顾时机或专注时的免打扰规则，点**管理时机**，直接进入设置。
+**上周回顾**把八个 Codex 会话归成五个话题。展开「离线地图」看进展，再点右侧便签上的**继续这个问题**。Re:Mind 会帮你起草下一句追问，你可以编辑后复制到原会话。
 
 <p align="center">
-  <img src="screenshots/now-zh.png" width="358" alt="此刻回顾列出最近的飞行模式测试、其他三个话题和一个值得再想想的问题。" />
-  <img src="screenshots/reminders-zh.png" width="405" alt="八种回顾中已选四种。正在专注和频繁切换时，菜单栏保持安静。" />
+  <a href="screenshots/week-zh.gif">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/week-zh.png" />
+      <img src="screenshots/week-zh.gif" width="100%" alt="八个会话归成五个话题。展开离线地图的五项任务，从右侧便签打开离线重新规划的测试草稿。" />
+    </picture>
+  </a>
 </p>
 
-## 🗺️ 注意力都去了哪里？
+## 🔔 回来时，轻轻提醒一下
 
-周二 10:06，你问了走错路怎么办。六分钟后，你已经在改语音导览的转弯提示。打开**时间地图**，可以回放这几次切换，也能看见你后来哪天又回到了离线地图。
+周一早上回看上周，午休后接上离开前的讨论。唤醒 Mac 或切回 Codex 时，如果有回顾，菜单栏里的手写 **R** 旁会出现一个短标题。点一下就能看。
 
-<img src="screenshots/time-zh.png" alt="深色模式下的时间地图记录了 50 分钟内的七次话题切换，从 10:06 的离线走错路问题转到了 10:12 的语音提示。" width="100%" />
+看完点一下**已阅**，手绘的勾落下，彩纸散开。想知道下次会回顾什么？点铃铛看预计时间和话题，再进**管理时机**选择你想收到的提醒。
 
-只记得聊过什么，想不起是哪一天？从**话题地图**点进一个分支，或者按 <kbd>⌘</kbd> <kbd>K</kbd> 搜索。离开前，还可以在**观察日志**给下次的自己留一句话。
+<p align="center">
+  <a href="screenshots/reminders-zh.gif">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/outlook-zh.png" />
+      <img src="screenshots/reminders-zh.gif" width="100%" alt="勾选周一回顾卡上的已阅，彩纸散开。点铃铛查看下一次回顾，再打开管理时机，启用旧探索有新线索。" />
+    </picture>
+  </a>
+</p>
+
+[八种回顾时机](screenshots/reminders-zh.png)都可以单独开关。打开**旧探索有新线索**后，隔几天在另一个会话聊到离线地图时，Re:Mind 可以带回上次的问题和回复。想安静一会儿，点**暂停提醒**。
+
+## 🗺️ 50 分钟里，话题换了七次
+
+在**时间地图**里点**回放**，跟着圆点看一遍周二上午。10:06 还在问走错路怎么办，六分钟后，你已经在改语音导览的转弯提示。
+
+<p align="center">
+  <a href="screenshots/time-zh.gif">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/time-zh.png" />
+      <img src="screenshots/time-zh.gif" width="100%" alt="深色时间地图以两倍速回放周二 09:44 到 10:34 的八个停靠点，圆点沿彩色轨迹在四个话题之间移动。" />
+    </picture>
+  </a>
+</p>
+
+[查看完整时间地图](screenshots/time-zh.png)，看看哪些问题后来又被提起。
+
+## 🧭 只记得话题，想不起哪天聊的？
+
+在**话题地图**上点「离线地图」，右边会列出你问过的问题。点**沿时间追踪**，看看这个话题怎么从选定地图范围，一路走到飞行模式测试。也可以按 <kbd>⌘</kbd> <kbd>K</kbd> 直接搜索。
+
+<p align="center">
+  <a href="screenshots/topics-zh.gif">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/topics-zh.png" />
+      <img src="screenshots/topics-zh.gif" width="100%" alt="悬停时手绘分支亮起。选中离线地图，查看五个意图，再沿时间追踪这一周的进展。" />
+    </picture>
+  </a>
+</p>
+
+## ✍️ 给明天的自己留句话
+
+**观察日志**按顺序列出每天聊过的话题。点周五的柱子，写下明天想试的一件事。
 
 > 明天开飞行模式，在第一个路口故意走错一次。
+
+点右上角的**立即回顾**，或按 <kbd>⌘</kbd> <kbd>R</kbd>，这句话就会和最近的进展一起出现。
+
+<p align="center">
+  <a href="screenshots/journal-zh.gif">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/journal-zh.png" />
+      <img src="screenshots/journal-zh.gif" width="100%" alt="从周二切到周五，在当天的日志写下测试计划。打开立即回顾，手记出现在最近进展下方，点已阅回到日志。" />
+    </picture>
+  </a>
+</p>
 
 ## 开始使用
 
@@ -72,6 +113,6 @@ open .build/ReMind.app
 
 Re:Mind 只读访问本机 Codex 历史，不需要 API 密钥，不调用云端模型，也不会替你发送草稿。主动提醒仅在应用运行时生效，时间按上海时区计算。
 
-目前只接入 **Codex**。截图使用虚构对话和示例任务笔记。一个问题没再出现，可能已经解决，也可能只是搁下了。你可以置顶、推迟或收起它，原始对话会保留。
+目前只接入 **Codex**。动图和截图均使用虚构对话与示例笔记。一个问题没再出现，可能已经解决，也可能只是搁下了。你可以置顶、推迟或收起它，原始对话会保留。
 
 [回顾依据与使用指南](docs/guide.zh-CN.md) · [构建和测试](docs/development.md) · [问题与建议](https://github.com/ababdotai/Re-Mind/issues)
