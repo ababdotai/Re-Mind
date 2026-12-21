@@ -332,7 +332,7 @@ function drawEntries() {
       '</button></section>'
   if ($('emptyAction'))
     $('emptyAction').onclick = () => {
-      if (!wholeHistory.length || D.range === 'year') showSettings()
+      if (!wholeHistory.length || D.range === 'year') showDataSettings()
       else {
         D.range = 'year'
         resetDigest()
@@ -708,8 +708,8 @@ function drawQuestion() {
   }
 }
 function setupDigest() {
-  $('recapSources').onclick = showSettings
-  $('moment').onclick = reminderSettings
+  $('recapSources').onclick = showDataSettings
+  $('moment').onclick = toggleOutlook
   setupRecall()
   for (const [name, mode] of [
     ['byTopic', 'topic'],

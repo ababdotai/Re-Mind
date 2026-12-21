@@ -126,6 +126,9 @@ struct ReturnPolicy {
   static let local = TimeZone(secondsFromGMT: 8 * 3600)!
   static func day(_ now: Int) -> Int { (now + 8 * 3600) / 86400 }
   static let cooldown = 90 * 60
+  static let returnDebounce = 45
+  static let breakLength = 45 * 60
+  static let focusWindow = 20 * 60
   let now: Int
   private let events: [Event]
   private let options: ReminderOptions
@@ -203,14 +206,72 @@ struct ReturnPolicy {
     matches()[kind]
   }
 
+  struct Outlook {
+    let kind: ReturnKind
+    let earliest: Int
+    let topic: String?
+    let noLastWeek: Bool
+  }
+
+  // No alarm is scheduled. Check only instants at which the current decision
+  // can change, assuming no further prompts or returns. One week covers the
+  // next Monday even when every other weekday is switched off.
+  func outlook(lastPresence: Int, lastReminder: Int) -> Outlook? {
+    guard !options.quiet, let activity = events.last, activity.t <= now,
+      let last = events.last(where: visible)
+    else { return nil }
+    let earliest = max(now, lastPresence + Self.returnDebounce, lastReminder + Self.cooldown)
+    let midnight = Self.day(earliest) * 86400 - 28800
+    var candidates: Set<Int> = [earliest, max(lastPresence, activity.t) + Self.breakLength]
+    for event in events.reversed().prefix(while: { $0.t + Self.focusWindow >= earliest })
+    where !event.extra {
+      candidates.insert(event.t + Self.focusWindow + 1)
+    }
+    for offset in 0...7 {
+      for hour in [6, 12, 16, 20] {
+        candidates.insert(midnight + offset * 86400 + hour * 3600)
+      }
+    }
+    let signals = enabledMatches()
+    for time in candidates.sorted() where time >= earliest {
+      guard
+        let reminder = decision(
+          at: time, lastPresence: lastPresence, lastReminder: lastReminder,
+          signals: signals)
+      else { continue }
+      let source = reminder.earlier ?? reminder.uid
+      let record = source.flatMap { id in events.last { $0.recordID == id } } ?? last
+      let outsideWeek = reminder.kind == .monday && Self.day(record.t) < Self.day(time) - 7
+      return Outlook(
+        kind: reminder.kind, earliest: time, topic: outsideWeek ? nil : record.topic,
+        noLastWeek: outsideWeek)
+    }
+    return nil
+  }
+
+  private func enabledMatches() -> [ReturnKind: Reminder] {
+    if options.enabled.isDisjoint(with: [.related, .reopened, .longTask]) { return [:] }
+    return matches()
+  }
+
   func decide(lastPresence: Int, lastReminder: Int) -> Reminder? {
+    guard !options.quiet else { return nil }
+    return decision(
+      at: now, lastPresence: lastPresence, lastReminder: lastReminder,
+      signals: enabledMatches())
+  }
+
+  private func decision(
+    at now: Int, lastPresence: Int, lastReminder: Int,
+    signals: [ReturnKind: Reminder]
+  ) -> Reminder? {
     let today = Self.day(now)
     let hour = ((now + 28800) % 86400) / 3600
     guard !options.quiet, hour >= 6, hour < 23, now - lastReminder >= Self.cooldown,
       let activity = events.last, activity.t <= now
     else { return nil }
     guard let last = events.last(where: visible) else { return nil }
-    let recent = events.reversed().prefix { now - $0.t <= 1200 }.filter { !$0.extra }
+    let recent = events.reversed().prefix { now - $0.t <= Self.focusWindow }.filter { !$0.extra }
     if options.focus, recent.count >= 3, Set(recent.prefix(3).map(\.topic)).count == 1 {
       return nil
     }
@@ -225,11 +286,10 @@ struct ReturnPolicy {
       let kind: ReturnKind = (today + 3) % 7 == 0 ? .monday : .morning
       if options.enabled.contains(kind) { return Reminder(kind) }
     }
-    if !options.enabled.isDisjoint(with: [.related, .reopened, .longTask]) {
-      let found = matches()
+    if !signals.isEmpty {
       let latest = [ReturnKind.longTask, .reopened, .related]
         .filter { options.enabled.contains($0) }
-        .compactMap { found[$0] }
+        .compactMap { signals[$0] }
         .filter { $0.at > lastReminder && now - $0.at < Self.cooldown }
         .max { $0.at < $1.at }
       if let latest { return latest }
@@ -241,7 +301,7 @@ struct ReturnPolicy {
       return Reminder(.evening)
     }
     // A disabled morning must not be relabeled as an ordinary break.
-    guard !morning, now - max(lastPresence, activity.t) >= 2700 else { return nil }
+    guard !morning, now - max(lastPresence, activity.t) >= Self.breakLength else { return nil }
     let kind: ReturnKind = (12...15).contains(hour) ? .afternoon : .resumed
     return options.enabled.contains(kind) ? Reminder(kind) : nil
   }

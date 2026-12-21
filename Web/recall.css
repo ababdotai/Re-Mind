@@ -28,9 +28,7 @@ html {
 .quickActions > a,
 .quickActions > button,
 .quickOld,
-#quickQuestion,
-.momentSwitch,
-.momentRow {
+#quickQuestion {
   display: flex;
   align-items: center;
 }
@@ -297,186 +295,16 @@ html {
 #space #peek {
   min-width: 84px;
 }
-#modal:has(.reminderControls) {
-  width: min(716px, 94vw);
-  max-width: none;
-  max-height: 92dvh;
-  overscroll-behavior: contain;
-}
-#detail:has(.reminderControls) {
-  padding-block: 15px 19px;
-}
-#detail .aboutMind {
-  margin-top: 22px;
-  padding: 13px 16px;
-  background: var(--bg);
-  border-radius: 8px;
-}
-.aboutMind b {
-  font: 600 16px/1.55 var(--serif);
-  color: var(--deep);
-}
-#detail .aboutMind p {
-  color: var(--sub);
-  margin: 5px 0 0;
-  font-size: 14px;
-}
-.momentSwitch,
-.momentRow {
-  gap: 16px;
-}
-.momentSwitch {
-  cursor: pointer;
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--line);
-  font-weight: 620;
-  font-size: 17px;
-}
-.momentSwitch small,
-#momentCount,
-.momentRow label span,
-.previewMoment {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--sub);
-}
-.momentSwitch small {
-  display: block;
-  margin-top: 1px;
-}
-#momentCount {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.momentList {
-  border: none;
-  padding: 0;
-  margin: 14px 0 0;
-  min-width: 0;
-}
-.momentList legend {
-  color: var(--pencil);
-  font-weight: 620;
-  font-size: 14px;
-  padding: 0;
-  margin-bottom: 2px;
-}
-.momentList legend small {
-  color: var(--sub);
-  font-size: 12px;
-  font-weight: 400;
-  padding-left: 10px;
-}
-.momentRow {
-  min-height: 39px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-}
-.momentRow label {
-  cursor: pointer;
-  flex: 1;
-  display: grid;
-  align-items: baseline;
-  grid-template-columns: 128px 1fr;
-  gap: 1px 8px;
-  padding: 7px 0;
-  line-height: 1.48;
-}
-:lang(en) .momentRow label {
-  grid-template-columns: 148px 1fr;
-}
-.momentRow strong {
-  font-size: 14px;
-  font-weight: 550;
-}
-.previewMoment {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  gap: 3px;
-  padding-left: 4px;
-  color: var(--r);
-}
-.previewMoment .icon {
-  width: 13px;
-}
-.previewMoment:hover,
-.momentRow label:hover strong {
-  color: var(--pencil);
-}
-#detail input[role='switch'] {
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  width: 34px;
-  height: 20px;
-  margin: 0;
-  padding: 2px;
-  border: none;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--sub) 65%, var(--paper));
-  cursor: pointer;
-}
-#detail input[role='switch']::before {
-  content: '';
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--inv);
-  box-shadow: 0 1px 2px var(--shade);
-}
-#detail input[role='switch']:checked {
-  background: var(--r);
-}
-#detail input[role='switch']:checked::before {
-  transform: translateX(14px);
-}
-#detail .momentHelp {
-  font-size: 13px;
-  margin: 12px 0 0;
-  color: var(--sub);
-  line-height: 1.55;
-}
-@media (max-height: 780px) {
-  #modal:has(.reminderControls) .dhead {
-    padding-block: 5px;
-  }
-  #detail:has(.reminderControls) {
-    padding-block: 10px;
-  }
-  .momentSwitch {
-    padding-bottom: 8px;
-  }
-  #detail .momentHelp {
-    margin-top: 7px;
-  }
-  .momentList {
-    margin-top: 8px;
-  }
-  .momentRow {
-    min-height: 34px;
-  }
-  .momentRow label {
-    padding-block: 5px;
-  }
-}
-@media (max-width: 720px) {
-  .momentRow label,
-  :lang(en) .momentRow label {
-    grid-template-columns: 1fr;
-  }
-  .momentRow,
-  .momentSwitch {
-    gap: 9px;
-  }
-}
 #quick {
   max-width: min(94vw, 624px);
   background: var(--paper);
   border-radius: 13px;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
+}
+#quick[open] {
+  display: flex;
+  flex-direction: column;
 }
 #quick::backdrop {
   background: #15211d54;
@@ -485,9 +313,7 @@ html {
 .quickHead {
   gap: 12px;
   justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
   background: var(--paper);
   padding: 16px 19px 16px 29px;
   border-bottom: 1px solid var(--line);
@@ -510,6 +336,12 @@ html {
 }
 #quickBody {
   padding: 23px 30px 28px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#quickBody:has(+ #quickFoot:not([hidden])) {
+  padding-bottom: 14px;
 }
 #quickBody p,
 .quickLead .oldReply,
@@ -930,18 +762,154 @@ html {
   }
 }
 
+#quickFoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 30px 14px;
+}
+#quickFoot:has(#quickPeriod[hidden])::before,
+#quickFoot:has(#quickPeriod[hidden])::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 #quickPeriod {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 5px;
-  width: 100%;
-  margin-top: 12px;
+  min-height: 44px;
 }
 #quick #quickPeriod:hover {
   color: var(--pencil);
 }
-#quick {
-  scroll-padding-top: 76px;
+#quickRead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 3px 19px 3px 12px;
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  font: 600 22px/1.2 var(--hand);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+#quickRead::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0 2px;
+  z-index: -1;
+  background: var(--wash);
+  clip-path: polygon(
+    1% 9%,
+    19% 5%,
+    64% 7%,
+    98% 0,
+    97% 14%,
+    100% 21%,
+    98% 83%,
+    99% 94%,
+    58% 96%,
+    12% 100%,
+    0% 92%,
+    2% 72%,
+    0 44%
+  );
+  transform: rotate(-1.5deg);
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+#quickRead:is(:hover, :focus-visible, .checked)::before {
+  background: color-mix(in srgb, var(--r) 14%, var(--wash));
+  transform: rotate(-2deg) scale(1.04);
+}
+#quickRead:lang(en) {
+  font:
+    600 20px/1.2 'Bradley Hand',
+    'Noteworthy',
+    Georgia,
+    serif;
+}
+#quickReadText {
+  transform: rotate(-2deg);
+}
+#quickRead:lang(zh) #quickReadText {
+  width: 2.1em;
+}
+#quickRead:lang(en) #quickReadText {
+  min-width: 5.9em;
+}
+#quickRead:disabled {
+  opacity: 1;
+}
+#quickRead .readBox {
+  stroke-width: 2.1;
+}
+#quickRead .readTick {
+  stroke: var(--pencil);
+  stroke-width: 3.6;
+  stroke-dasharray: 45;
+  stroke-dashoffset: 45;
+}
+#quickRead.checked .readTick {
+  stroke-dashoffset: 0;
+}
+#quickRead.celebrating .readTick {
+  animation: inkCheck 0.24s ease-out;
+}
+#quickRead.celebrating svg {
+  animation: checkPop 0.42s ease-out;
+}
+@keyframes inkCheck {
+  from {
+    stroke-dashoffset: 45;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes checkPop {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.2) rotate(-6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+#readConfetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+@media (max-width: 530px) {
+  #quickFoot {
+    gap: 6px;
+    padding: 6px 15px 12px;
+  }
+  #quickRead:lang(en) {
+    font-size: 17px;
+    padding-inline: 5px 8px;
+    gap: 2px;
+  }
+  #quickPeriod {
+    font-size: 13px;
+    text-align: left;
+  }
 }
 @media (max-width: 620px) {
   #periodList,

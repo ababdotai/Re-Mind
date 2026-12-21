@@ -92,6 +92,8 @@ const pad = (n) => String(n).padStart(2, '0'),
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 function show(title, body) {
+  closeOutlook()
+  $('settingsTabs').hidden = true
   stopMoving()
   $('dt').textContent = title
   $('detail').innerHTML = body

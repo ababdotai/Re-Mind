@@ -34,13 +34,13 @@ When you wake your Mac or switch back to Codex, a short label can appear beside 
 - **Monday morning.** Revisit the past week. On other mornings, catch up on the last day you used Codex.
 - **After lunch or a long break.** Pick up the last stretch of conversation.
 - **A question resurfaces.** You mention offline maps in another chat days later. Bring back the earlier question and reply to check whether you ever tested that wrong turn.
-- **Any time.** Click **Recap now** or press <kbd>⌘</kbd> <kbd>R</kbd> in Re:Mind. See your latest task, other recent work and a question worth revisiting. Press Esc to return to your place.
+- **Any time.** Click **Recap now** or press <kbd>⌘</kbd> <kbd>R</kbd> in Re:Mind. See your latest task, other recent work and a question worth revisiting. Click **Mark as read** for a handwritten check and a burst of confetti, then pick up where you left off. Esc just closes the recap.
 
-Open **Settings** or **Reminders** to preview and choose from eight moments, including an evening wrap-up, returning to an old chat, a related question in another chat and a reply after a long task. You can also silence reminders during focused work or rapid topic switches.
+Click **Reminders** to see when your next recap might appear and which topic it could bring back. Choose **Pause** for a quiet stretch. **Manage reminders** takes you straight to the eight moments and two quiet rules in Settings.
 
 <p align="center">
-  <img src="screenshots/now-en.png" width="372" alt="Recap now shows the airplane mode test, three other topics and the question about rerouting." />
-  <img src="screenshots/reminders-en.png" width="391" alt="Four of eight reminders are selected. Both quiet rules are enabled for deep focus and rapid switching." />
+  <img src="screenshots/now-en.png" width="364" alt="Recap now shows the airplane mode test, three other topics and the question about rerouting." />
+  <img src="screenshots/reminders-en.png" width="399" alt="Four of eight reminders are selected. Both quiet rules are enabled for deep focus and rapid switching." />
 </p>
 
 ## 🗺️ See where your attention went
@@ -66,7 +66,7 @@ open .build/ReMind.app
 
 Click the **globe** in the toolbar to switch between English and Simplified Chinese. Click the **moon or sun** for dark or light mode. Re:Mind remembers both choices on this Mac and leaves your conversations as written.
 
-Try **⌘R** for your first recap. Open **Reminders** and click **Preview** beside **Monday morning** to see an example. Close the window to keep Re:Mind in the menu bar. **⌘Q** quits the app and stops reminders.
+Try **⌘R** for your first recap. To preview a Monday recap, open **Settings → Reminders** and click the eye beside **Monday morning**. Close the window to keep Re:Mind in the menu bar. **⌘Q** quits the app and stops reminders.
 
 ## 🔐 Your conversations stay on your Mac
 

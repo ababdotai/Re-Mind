@@ -199,6 +199,7 @@ def exercise(p, data):
         "Monday week is a single day in all views",
     )
     click("#settings")
+    click("#dataTab")
     click("#extraToggle")
     click("#close")
     click("#themeSwitch")
@@ -229,7 +230,7 @@ def exercise(p, data):
         )
     p.set_viewport_size({"width": 1320, "height": 848})
     load(data)
-    click("#moment")
+    click("#settings")
     click('[data-moment="2"]')
     expect(ev("$('quick').open&&$('quickTitle').textContent==='午后回来'"), "see exact lunch preview")
     click("#quickPeriod")
@@ -256,7 +257,7 @@ def exercise(p, data):
     )
     click("#closeQuick")
     click("#emptyAction")
-    expect(ev("!!$('extraToggle')"), "inspect unavailable source")
+    expect(ev("!!$('extraToggle')&&!$('dataPanel').hidden"), "inspect unavailable source")
     click("#close")
 
 
@@ -394,10 +395,12 @@ def appearance_cases(p):
     check_english("draft")
     expect("Check the original chat" in p.locator("#copyText").input_value(), "English draft template")
     click("#close")
-    for button in ("find", "settings", "moment"):
+    for button in ("find", "settings"):
         click("#" + button)
         check_english(button)
         if button == "settings":
+            click("#dataTab")
+            check_english("Data and privacy")
             expect(
                 ev("!$('darkToggle') && !$('modal').innerText.includes('Dark mode') && dark()"),
                 "one theme control",
@@ -406,6 +409,8 @@ def appearance_cases(p):
     click("#themeSwitch")
     expect(ev("!dark() && $('themeSwitch').title.includes('dark')"), "toolbar back to light")
     click("#moment")
+    check_english("reminder outlook")
+    click("#manageReminders")
     for i, title in enumerate(
         (
             "Monday recap",
@@ -515,6 +520,11 @@ def reminder_cases(p):
     click("#close")
     click("#moment")
     expect(
+        ev("!$('modal').open && !$('reminderPopover').hidden && $('pauseReminders').innerText==='恢复提醒'"),
+        "pause reflected in bell",
+    )
+    click("#manageReminders")
+    expect(
         ev(
             "!$('momentToggle').checked && $('rule-reopened').checked && !$('rule-switching').checked && $('rule-focus').checked"
         ),
@@ -584,7 +594,7 @@ def reminder_cases(p):
         "missing pair never falls back to the wrong chat",
     )
     click("#closeQuick")
-    click("#moment")
+    click("#settings")
     click('[data-moment="4"]')
     click("#quickNote")
     expect(
@@ -593,6 +603,323 @@ def reminder_cases(p):
         ),
         "evening note from preview",
     )
+
+
+def read_cases(p):
+    """Acknowledge one recap without consuming a question or a later reminder."""
+    ev = p.evaluate
+    click = lambda selector: p.locator(selector).first.click()
+    now = 1797814800
+    rows = [
+        dict(
+            t=now - 86400 - i * 600,
+            id=f"00000000-0000-0000-0000-{i:012d}",
+            uid=f"u{i}",
+            topic=f"Map {i}",
+            intent=f"Recheck the route to the old town and collect notes for the next ride {i}",
+            cat="p",
+        )
+        for i in range(5)
+    ]
+
+    def load(entries):
+        p.goto(URL)
+        ev("d=>ReMind.load(d)", dict(now=now, entries=entries))
+
+    ev("localStorage.clear()")
+    load([])
+    click("#recapNow")
+    expect(ev("$('quickFoot').hidden && $('readConfetti').hidden"), "nothing to acknowledge on an empty card")
+    load(rows)
+    for method in ("button", "escape", "backdrop"):
+        click("#recapNow")
+        if method == "button":
+            click("#closeQuick")
+        elif method == "escape":
+            p.keyboard.press("Escape")
+        else:
+            p.mouse.click(10, 10)
+        expect(ev("!$('quick').open && !prefs.readRecaps"), f"no receipt on {method}")
+    click("#settings")
+    click('.previewMoment[data-moment="0"]')
+    click("#quickRead")
+    expect(ev("$('quickRead').disabled && !$('readConfetti').hidden"), "preview plays the acknowledgment")
+    p.wait_for_function(
+        """() => { const c=$('readConfetti'); return !c.hidden &&
+        c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v) }"""
+    )
+    p.locator("#quick").wait_for(state="hidden")
+    expect(
+        ev("$('modal').open && !prefs.readRecaps && !$('readConfetti').width"),
+        "preview returns to settings and frees the canvas",
+    )
+    click("#close")
+    click("#recapNow")
+    expect(ev("$('quickPeriod').hidden && $('quickReadText').innerText==='已阅'"), "manual read action")
+    original = ev("JSON.stringify(prefs)")
+    x = p.locator("#quickRead svg").bounding_box()["x"]
+    p.locator("#quickRead").press("Space")
+    ev("$('quickRead').click()")
+    expect(
+        ev(
+            """$('quickRead').classList.contains('checked') && $('quickReadText').textContent==='收到！'
+        && prefs.readRecaps.length===1 && !prefs.readRecaps[0].includes('Recheck')"""
+        ),
+        "keyboard read, text-free and idempotent",
+    )
+    expect(
+        abs(p.locator("#quickRead svg").bounding_box()["x"] - x) < 7,
+        "checkbox stays near its starting position",
+    )
+    expect(
+        ev("JSON.stringify(prefs,(k,v)=>k==='readRecaps'?undefined:v)") == original,
+        "no change to tasks or reminder choices",
+    )
+    ev("ReMind.instant('monday',{issuedAt:'1'})")
+    p.wait_for_timeout(1250)
+    expect(
+        ev(
+            """$('quick').open && !$('quickRead').disabled && $('readConfetti').hidden &&
+        !$('quickRead').classList.contains('checked')"""
+        ),
+        "a new reminder cancels the previous animation and timer",
+    )
+    click("#closeQuick")
+    click("#languageSwitch")
+    click("#themeSwitch")
+    load(rows)
+    click("#recapNow")
+    expect(
+        ev(
+            """dark() && $('quickReadText').textContent==='Read' && $('quickRead').classList.contains('checked')
+        && getComputedStyle(document.querySelector('.readTick')).strokeDashoffset==='0px'"""
+        ),
+        "receipt survives reload and appearance changes",
+    )
+    click("#quickRead")
+    expect(
+        ev("!$('quick').open && prefs.readRecaps.length===1"), "read card closes without a duplicate burst"
+    )
+    ev("ReMind.instant('monday',{issuedAt:'1'})")
+    for width in (890, 375, 320):
+        p.set_viewport_size({"width": width, "height": 480})
+        expect(
+            ev(
+                """(()=>{ const r=$('quickRead').getBoundingClientRect(), b=$('quickBody');
+            b.scrollTop=b.scrollHeight
+            return r.bottom<=innerHeight && r.right<innerWidth && r.left>=$('quickPeriod').getBoundingClientRect().right &&
+                $('quick').scrollWidth<=$('quick').clientWidth+1 && b.getBoundingClientRect().bottom<=r.top+1 &&
+                $('quickRead').getBoundingClientRect().top===r.top })()"""
+            ),
+            f"visible read action at {width}",
+        )
+    p.set_viewport_size({"width": 1168, "height": 850})
+    p.emulate_media(reduced_motion="reduce")
+    click("#quickRead")
+    expect(
+        ev(
+            """$('quickReadText').textContent==='Got it!' && $('readConfetti').hidden &&
+        getComputedStyle(document.querySelector('.readTick')).animationName==='none'"""
+        ),
+        "reduced motion keeps the tick without confetti",
+    )
+    p.locator("#quick").wait_for(state="hidden")
+    ev("ReMind.instant('monday',{issuedAt:'2'})")
+    expect(
+        ev(
+            "$('quickReadText').textContent==='Mark as read' && !$('quickRead').classList.contains('checked')"
+        ),
+        "a later reminder can be read even with the same content",
+    )
+    click("#closeQuick")
+    p.emulate_media(reduced_motion="no-preference")
+
+
+def outlook_cases(p):
+    """Drive the bell with controlled native replies, including late ones."""
+    p.add_init_script(
+        """window.sent=[];
+           window.webkit={messageHandlers:{journal:{postMessage: m => sent.push(structuredClone(m))}}}"""
+    )
+    p.goto(URL)
+    ev = p.evaluate
+    click = lambda selector: p.locator(selector).first.click()
+    now = 1797814800
+    record = dict(
+        t=now - 86400, id="00000000-0000-0000-0000-000000000001", topic="Maps", intent="Test", cat="p"
+    )
+
+    def load(preferences=None):
+        ev("d=>ReMind.load(d)", dict(now=now, entries=[record], preferences=preferences or {}))
+
+    def reply(**plan):
+        ev(
+            """plan=>ReMind.outlook({...sent.filter(m=>m.cmd==='outlook').at(-1), ...plan})""",
+            dict(now=now, **plan),
+        )
+
+    load()
+    click('[data-period="month"]')
+    click("#moment")
+    expect(
+        ev(
+            """!$('modal').open && !$('reminderPopover').hidden && !ReMind.mayRefresh() &&
+        !$('reminderPopover').querySelector('input, .previewMoment') &&
+        $('moment').getAttribute('aria-expanded')==='true' && sent.at(-1).cmd==='outlook'"""
+        ),
+        "bell is a nonmodal outlook",
+    )
+    reply(reason="monday", earliest=now + 45, topic="Maps")
+    expect(
+        ev(
+            """$('outlookWhen').innerText==='今天上午' && $('outlookTime').innerText==='12:00 前' &&
+        $('outlookSummary').innerText.includes('上周「Maps」')"""
+        ),
+        "morning window and subject",
+    )
+    p.keyboard.press("Escape")
+    expect(
+        ev(
+            """$('reminderPopover').hidden && document.activeElement===$('moment') &&
+        $('moment').getAttribute('aria-expanded')==='false' && D.range==='month'"""
+        ),
+        "escape keeps the current period",
+    )
+    click("#moment")
+    click("#pauseReminders")
+    reply(reason="related", earliest=now, topic="LATE")
+    expect(
+        ev(
+            """prefs.quiet && selectedMoments()===4 && !$('reminderPopover').innerText.includes('LATE') &&
+        $('pauseReminders').innerText==='恢复提醒' && sent.at(-1).prefs.quiet"""
+        ),
+        "late plan cannot undo pause",
+    )
+    click("#pauseReminders")
+    expect(
+        ev("""!prefs.quiet && sent.at(-1).cmd==='outlook' && sent.at(-2).prefs.quiet===false"""),
+        "resume saves before recomputing",
+    )
+    reply(reason="afternoon", earliest=now + 3 * 3600 + 39 * 60 + 1, topic="Maps")
+    expect(
+        ev(
+            """$('outlookWhen').innerText==='今天午后' && $('outlookTime').innerText==='最早 12:40' &&
+          $('outlookNote').innerText.includes('45')"""
+        ),
+        "round up the earliest minute",
+    )
+    click("#manageReminders")
+    expect(
+        ev(
+            """$('reminderPopover').hidden && $('modal').open && !$('reminderPanel').hidden &&
+          $('dataPanel').hidden && all('[data-moment-toggle]').length===8"""
+        ),
+        "manage opens exactly one set of switches",
+    )
+    before = ev("$('settingsTabs').getBoundingClientRect().top")
+    p.locator("#reminderTab").press("ArrowRight")
+    expect(
+        ev(
+            """!$('dataPanel').hidden && $('reminderPanel').hidden && document.activeElement===$('dataTab') &&
+          $('dataTab').getAttribute('aria-selected')==='true'"""
+        ),
+        "keyboard tab navigation",
+    )
+    expect(abs(before - ev("$('settingsTabs').getBoundingClientRect().top")) < 1, "tab position stays fixed")
+    click("#maskToggle")
+    click("#close")
+    click("#moment")
+    reply(reason="resumed", earliest=now, topic="PRIVATE")
+    expect(
+        ev("""!$('reminderPopover').innerText.includes('PRIVATE')"""), "mask topic even from an old response"
+    )
+    click("#recapSources")
+    expect(
+        ev("""$('reminderPopover').hidden && $('modal').open && !$('dataPanel').hidden"""),
+        "outside click goes straight to sources",
+    )
+    click("#maskToggle")
+    click("#reminderTab")
+    ev("all('[data-moment-toggle]:checked').forEach(b=>b.click())")
+    click("#close")
+    click("#moment")
+    expect(
+        ev(
+            """$('pauseReminders').hidden && $('outlookWhen').innerText==='尚未选择时机' &&
+        sent.at(-1).cmd!=='outlook'"""
+        ),
+        "no false estimate with no selection",
+    )
+    click("#manageReminders")
+    click("#rule-longTask")
+    click("#close")
+    click("#moment")
+    reply()
+    expect(
+        ev(
+            """$('outlookWhen').innerText==='长任务有回复时' && !$('outlookTime').innerText &&
+        $('outlookSummary').innerText.includes('10 分钟')"""
+        ),
+        "await a new signal without inventing a time",
+    )
+    for status, label in (("empty", "有对话后再回顾"), ("unavailable", "暂时无法预估")):
+        click("#moment")
+        click("#moment")
+        reply(**{status: True})
+        expect(ev("$('outlookWhen').innerText") == label, "explicit " + status + " state")
+    click("#moment")
+    load(dict(language="en", dark=True))
+    click("#moment")
+    reply(reason="morning", earliest=now + 21 * 3600, topic="<b>Maps</b>")
+    expect(
+        ev(
+            """$('outlookWhen').innerText==='Tomorrow morning' && $('outlookTime').innerText==='From 06:00' &&
+        !$('outlookSummary').querySelector('b') && !/[一-鿿]/.test($('reminderPopover').innerText)"""
+        ),
+        "English, tomorrow, and text-only topic",
+    )
+    click("#moment")
+    click("#moment")
+    reply(reason="morning", earliest=now + 21 * 3600, topic="M" * 100)
+    for width in (1168, 890, 375, 320):
+        p.set_viewport_size({"width": width, "height": 658})
+        ev("positionOutlook()")
+        expect(
+            ev(
+                """(()=>{const box=$('reminderPopover'),r=box.getBoundingClientRect();
+            return r.left>=9 && r.right<=innerWidth-9 && r.top>=$('moment').getBoundingClientRect().bottom &&
+             r.bottom<=innerHeight && box.scrollWidth<=box.clientWidth+1})()"""
+            ),
+            f"outlook fits {width}",
+        )
+    p.set_viewport_size({"width": 1168, "height": 850})
+    click("#moment")
+    ev("ReMind.reminders()")
+    reply(reason="monday", earliest=now + 7 * 86400 - 10800, noLastWeek=True)
+    expect("No entries last week" in ev("$('outlookSummary').innerText"), "last week without activity")
+    expect(
+        ev("""$('outlookWhen').innerText.includes('12/28') && $('outlookTime').innerText==='From 06:00'"""),
+        "following Monday shown as a date",
+    )
+    click("#recapNow")
+    expect(ev("$('quick').open && $('reminderPopover').hidden"), "manual recap remains one click away")
+    expect(ev("$('quickFoot').hidden"), "no receipt before the native read finishes")
+    for status in ("pending", "answered"):
+        ev(
+            """status=>{
+            const ticket=sent.filter(m=>m.cmd==='instant').at(-1).ticket
+            ReMind.deliverInstant({ticket})
+            ReMind.reply({ticket: +document.querySelector('#quickReply [data-reply]').dataset.reply,
+                status, time: status==='answered'?clockNow:0, text:'New answer'})
+        }""",
+            status,
+        )
+        expect(ev("!$('quickRead').classList.contains('checked')"), f"fresh receipt for {status} response")
+        if status == "pending":
+            click("#quickRead")
+            p.keyboard.press("Escape")
+            click("#recapNow")
+    click("#closeQuick")
 
 
 if __name__ == "__main__":
@@ -613,6 +940,8 @@ if __name__ == "__main__":
             isolated_cases(page)
             appearance_cases(page)
             reminder_cases(page)
+            read_cases(page)
+            outlook_cases(page)
             expect(not errors, "no external requests or script errors")
         finally:
             browser.close()

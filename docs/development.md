@@ -35,15 +35,18 @@ Both scripts use the synthetic fixture by default. Keep real conversations, loca
 
 Use [locale.js](../Web/locale.js) for language selection, counts and appearance. Static labels in [index.html](../Web/index.html) use `data-en`, `data-en-title` and `data-en-label`. For generated controls use `ui(zh, en)` at render time. Keep reminder IDs, grouping keys and conversation content independent of the current language. The Mac menu bar icon is a system template and follows the menu bar appearance.
 
+The bell requests a read-only estimate from the same policy that checks returns. Test new moments against both the next possible return and the actual reminder, including cooldowns, masks and missing activity. Opening the bell must leave the last return, pending reminder and current view untouched.
+
 ## Code map
 
 | Area | Start here |
 | --- | --- |
 | Codex index and reply lookup | [Journal.swift](../Sources/Journal.swift) and [Reply.swift](../Sources/Reply.swift) |
-| Reminder rules and preferences | [State.swift](../Sources/State.swift) |
+| Reminder rules, next possible recap and preferences | [State.swift](../Sources/State.swift) |
 | Menu bar, windows and WebKit bridge | [App.swift](../Sources/App.swift) |
 | Recaps and task grouping | [digest.js](../Web/digest.js) and [journal.css](../Web/journal.css) |
-| Instant recap, reminders and periods | [recall.js](../Web/recall.js) and [recall.css](../Web/recall.css) |
+| Instant recap and periods | [recall.js](../Web/recall.js) and [recall.css](../Web/recall.css) |
+| Bell popover and settings | [reminders.js](../Web/reminders.js), [app.js](../Web/app.js) and [settings.css](../Web/settings.css) |
 | Time, topics and the journal | [timeline.js](../Web/timeline.js), [map.js](../Web/map.js) and [log.js](../Web/log.js) |
 | Menu bar and app marks | [Template](../Web/signature-template.svg), [color](../Web/signature-color.svg) and [Dock icon generator](../scripts/Icon.swift) |
 

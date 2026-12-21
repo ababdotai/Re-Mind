@@ -12,6 +12,8 @@ A manual recap checks for new conversations, even if you were browsing an older 
 
 Use **Open chat** to open the thread in Codex. **Draft follow-up** gives you a draft to edit or copy. You choose whether to send it. Esc closes the recap and takes you back to your place, including a paused replay or an unsent draft.
 
+When you finish reading, click the hand-drawn box or **Mark as read**. A check appears with a burst of confetti, then the recap closes. The check applies only to this recap. Tasks and questions stay open. Closing with × or Esc and trying a preview in Settings leave no read mark. With Reduce Motion enabled, you’ll see a still check and “Got it!” instead.
+
 ## Change language and appearance
 
 The **globe** in the top toolbar shows the current language. Click it once to switch between English and Simplified Chinese. Click the **moon** for dark mode or the **sun** for light mode. Both choices are saved separately on this Mac.
@@ -33,7 +35,15 @@ Choose today, yesterday, this week, last week, the last 7 or 30 days, or the pas
 
 ## When reminders appear
 
-Open **Settings and sources** (⌘,) or click **Reminders** in the toolbar. Both show the same choices. Click a name or its switch to change it. **Preview** opens a sample from your history. Close it to keep choosing. The main switch pauses reminders without clearing your selection. **Recap now** still works.
+Click **Reminders** in the toolbar to see when your next recap might appear and which topic it could cover. On Monday morning, for example, you might see an invitation to revisit last week’s offline maps project before noon. Click outside the popover or press Esc to close it.
+
+![On Monday morning the bell suggests revisiting last week’s progress on offline maps before noon.](../screenshots/outlook-en.png)
+
+The estimate uses your current activity, choices and quiet rules. A new prompt or a return to Codex can change it. If you only selected **Long task reply** and the reply is still pending, the bell explains what will trigger the recap. Checking the bell doesn’t trigger a reminder.
+
+Click **Pause** for some quiet and **Resume** to keep your previous choices. **Recap now** stays available.
+
+Choose **Manage reminders** or press **⌘,** to open **Settings → Reminders**. Click a name or switch to change a moment. Click the eye to preview a recap and close it to keep choosing. **Recaps and data** contains your source, grouping preferences and privacy controls.
 
 ### Choose when to get a recap
 
@@ -84,10 +94,10 @@ New installations store data in `~/Library/Application Support/ReMind/`. Existin
 | `history.json` | Optional imported labels, vocabulary and connections across dates |
 | `recap-notes.json` | Optional task titles, linked record IDs, availability times and progress notes |
 
-These files stay outside the repository and app bundle. Re:Mind doesn't add its own encryption. For screen sharing, enable **Hide prompts and notes in the menu bar** in settings to hide prompt and journal text in the right-click menu.
+These files stay outside the repository and app bundle. Re:Mind doesn't add its own encryption. For screen sharing, open **Settings → Recaps and data** and enable **Hide details in the menu bar and reminder popover**. This hides prompt and journal text in the right-click menu and topic names in the popover.
 
 ## If a conversation is missing
 
-Try **1 year** and search with **⌘K**. Check **Include follow-ups within a turn** if a follow-up is missing. Open **Settings and sources** for the dates covered, then press **⇧⌘R** to recheck the local index.
+Try **1 year** and search with **⌘K**. Check **Include follow-ups within a turn** if a follow-up is missing. Click the chat count under the recap title or open **Settings → Recaps and data** for the dates covered, then press **⇧⌘R** to recheck the local index.
 
 Opening a thread requires a local handler for `codex://threads/`, usually the Codex desktop app. You can also copy the draft into another conversation.

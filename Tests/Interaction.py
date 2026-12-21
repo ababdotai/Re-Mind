@@ -141,6 +141,7 @@ def exercise(p, data):
     go(data)
     check(ev("muted(prefs.muted[0][0])"), "completion survives reload")
     click("#settings")
+    click("#dataTab")
     click("#manageAll")
     click("[data-more]")
     click('[data-mark="restore"]')
@@ -188,6 +189,7 @@ def exercise(p, data):
         "stable first morning",
     )
     click("#settings")
+    click("#dataTab")
     p.select_option("#maxGap", "15")
     check(ev("!$('darkToggle') && !$('modal').innerText.includes('深色纸面')"), "theme only in toolbar")
     click("#extraToggle")
@@ -198,6 +200,7 @@ def exercise(p, data):
     go(data)
     check(ev("gap===15 && dark() && T.skipExtras"), "preferences persist")
     click("#settings")
+    click("#dataTab")
     click("#extraToggle")
     p.select_option("#maxGap", "30")
     close()
@@ -247,7 +250,7 @@ def exercise(p, data):
     shot("recap")
     click('[data-period="seven"]')
     check(ev("!!document.querySelector('.memoLine')"), "recap shows personal note within period")
-    click("#moment")
+    click("#settings")
     for i, title in enumerate(("周一开工", "晨间回顾", "午后回来", "回到上次的问题", "晚间收尾", "重开旧话题", "旧探索有新线索", "长任务有回复")):
         click(f'[data-moment="{i}"]')
         check(ev("$('quick').open&&$('quickTitle').textContent") == title, f"return preview {i}")

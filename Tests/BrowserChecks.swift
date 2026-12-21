@@ -70,7 +70,7 @@ extension ReMindApp {
       ("home.png", "push('home')"),
       ("instant.png", "push('recapNow')"),
       ("reminders.png", "push('closeQuick');push('moment')"),
-      ("morning.png", "press('[data-moment]')"),
+      ("morning.png", "push('manageReminders');press('.previewMoment')"),
       ("settings.png", "push('closeQuick');push('close');push('settings')"),
       ("today.png", "push('close');press('[data-period= today]')"),
       ("week.png", "press('[data-period= previous]')"),
@@ -97,20 +97,23 @@ extension ReMindApp {
   // Exercise each choice via Settings, both as a preview and after a
   // simulated return. A newer, unrelated prompt is always present.
   func checkReminderChoices(_ step: Int = 0) {
-    let cases: [(ReturnKind, String, String)] = [
-      (.reopened, "旧潮位", "新潮位"),
-      (.related, "旧站名", "新站名"),
-      (.longTask, "核对长路线", ""),
-      (.evening, "再选一支笔", ""),
+    let cases: [(ReturnKind, String, String, String)] = [
+      (.reopened, "旧潮位", "新潮位", "潮汐"),
+      (.related, "旧站名", "新站名", "车站"),
+      (.longTask, "核对长路线", "", "步行"),
+      (.evening, "再选一支笔", "", "给明天"),
     ]
     guard step < cases.count else {
       endCheck()
       return
     }
-    let (kind, first, follow) = cases[step]
+    let (kind, first, follow, subject) = cases[step]
+    lastPresence = now - 300
+    lastPrompt = 0
     let check = """
       assert(get('quick').open && get('quickTitle').textContent==='\(kind.title(english:false))','wrong recap')
       assert(document.querySelector('.quickLead h3')?.textContent==='\(first)','wrong prompt')
+      assert(!get('quickFoot').hidden && !get('quickRead').disabled, 'missing read button')
       assert(get('quickReply')?.innerText.includes('\(first)的测试回复'),'wrong reply')
       if ('\(follow)') assert(document.querySelector('.quickOld h3')?.innerText==='\(follow)','wrong pair')
       """
@@ -127,18 +130,32 @@ extension ReMindApp {
       self.later(480) {
         self.verifyJS(
           check + """
-            \n push('closeQuick')
+            \n if ('\(kind.key)'==='longTask') {
+              const before=JSON.stringify(prefs)
+              push('quickRead')
+              assert(get('quickRead').classList.contains('checked'),'preview tick')
+              for(let i=0;i<80&&get('quick').open;i++) await new Promise(resolve=>setTimeout(resolve,25))
+              assert(!get('quick').open && JSON.stringify(prefs)===before,'preview wrote a receipt')
+            } else push('closeQuick')
             assert(get('modal').open && get('rule-\(kind.key)').checked,'return from preview')
-            push('close')
+            push('close');push('moment')
+            for(let i=0;i<60&&get('outlookBody').getAttribute('aria-busy')==='true';i++)
+              await new Promise(resolve=>setTimeout(resolve,25))
+            assert(!get('reminderPopover').hidden && get('outlookBody').getAttribute('aria-busy')==='false' &&
+              get('outlookSummary').innerText.includes('\(subject)'), 'outlook \(kind.key)')
+            push('moment')
             """
         ) {
+          guard self.pending == nil, self.lastPrompt == 0, self.lastPresence == self.now - 300
+          else {
+            self.endCheck("checking the outlook consumed a reminder")
+            return
+          }
           guard self.reminderOptions.enabled == [kind] else {
             self.endCheck("switch did not reach native layer")
             return
           }
           self.window.performClose(nil)
-          self.lastPresence = self.now - 300
-          self.lastPrompt = 0
           self.checkReturn()
           self.later(410) {
             guard self.pending?.kind == kind,
@@ -155,7 +172,9 @@ extension ReMindApp {
                 push('quickNote')
                 assert(page==='log' && viewedDay===day(clockNow) && document.activeElement===get('noteEditor'),'today note')
                 """ : "push('closeQuick')"
-              self.verifyJS(check + "\n" + action + "\nreturn '\(kind.key) preview and menu bar'") {
+              self.verifyJS(
+                check + "\n" + action + "\nreturn '\(kind.key) preview, outlook and menu bar'"
+              ) {
                 self.checkReminderChoices(step + 1)
               }
             }
@@ -222,6 +241,9 @@ extension ReMindApp {
           rule('afternoon').click();rule('evening').click();rule('focus').click()
           push('momentToggle');push('momentToggle')
           push('close');push('moment')
+          assert(!get('modal').open&&!get('reminderPopover').hidden&&!get('reminderPopover').querySelector('input'),'nonmodal bell')
+          push('manageReminders')
+          assert(get('modal').open&&!get('reminderPanel').hidden && get('reminderPopover').hidden, 'manage timings')
           assert(rule('afternoon').checked===previous && rule('evening').checked===!previous &&
             rule('focus').checked===previous && get('momentToggle').checked===!previous, 'both entries agree')
           rule('related').click()
@@ -388,6 +410,9 @@ extension ReMindApp {
   func checkInstant() {
     window.performClose(nil)
     later {
+      // Replay the same notification on the second launch, even when
+      // the earlier simulated wake was silenced by the quiet rule.
+      self.lastPrompt = self.now
       self.pending = Reminder(.monday)
       self.updateBadge()
       guard self.statusItem.button?.image?.isTemplate == true,
@@ -407,14 +432,22 @@ extension ReMindApp {
             assert(get('quick').open && get('quickTitle').textContent==='周一开工','one click from status')
             assert(get('quick').getAttribute('aria-busy')==='false','fresh instant snapshot')
             assert(get('quickBody').querySelector('.quickActions a[href^=codex]'),'direct thread')
-            assert(get('quickQuestion')&&get('quickPeriod'),'question and period')
-            push('closeQuick')
+            assert(get('quickQuestion')&&!get('quickPeriod').hidden,'question and period')
+            assert(!get('quickFoot').hidden && get('quickReadText').textContent==='已阅','read button')
+            assert(get('quickRead').classList.contains('checked')===previous, 'receipt on relaunch')
+            push('quickRead')
+            if (!previous) {
+              assert(get('quickRead').disabled && get('quickReadText').textContent==='收到！','acknowledged')
+              assert(get('readConfetti').hidden===matchMedia('(prefers-reduced-motion: reduce)').matches,'motion preference')
+              for(let i=0;i<80&&get('quick').open;i++) await new Promise(resolve=>setTimeout(resolve,25))
+            }
+            assert(!get('quick').open && get('readConfetti').hidden && prefs.readRecaps.length===1,'read once and close')
             assert(!get('logbook').hidden&&get('noteEditor').value===memo,'restore journal')
             press('[data-page=time]')
             push('tPrev')
             window.beforeQuick=JSON.stringify(stateCopy())
             push('recapNow')
-            return 'proactive label, one-click menu action'
+            return 'menu reminder, acknowledgment, return to journal'
           """
         ) {
           self.later(520) {
@@ -443,10 +476,15 @@ extension ReMindApp {
       push('themeSwitch')
       assert(dark() && english && window.beforeQuick===JSON.stringify(stateCopy()),'lost selection')
       push('moment')
-      assert(get('dt').textContent==='Reminders' && !/[一-鿿]/.test(get('modal').innerText),'reminder labels')
-      push('close')
-      push('settings')
-      assert(dark() && !get('darkToggle') && get('dt').textContent==='Settings and sources','settings sync')
+      assert(!get('reminderPopover').hidden && !/[一-鿿]/.test(get('reminderPopover').innerText),'reminder labels')
+      push('manageReminders')
+      assert(dark() && !get('darkToggle') && get('dt').textContent==='Settings','settings sync')
+      assert(!/[一-鿿]/.test(get('modal').innerText),'settings labels')
+      const top=get('dataTab').getBoundingClientRect().y
+      push('dataTab')
+      assert(!get('dataPanel').hidden && get('reminderPanel').hidden && !/[一-鿿]/.test(get('modal').innerText),'data tab')
+      assert(Math.abs(get('dataTab').getBoundingClientRect().y-top)<1,'settings jumped')
+      push('reminderTab')
       assert(get('momentToggle').checked===previous && get('rule-evening').checked===!previous,
         'status menu and settings agree')
       assert(get('rule-switching').getAttribute('role')==='switch' &&
@@ -474,6 +512,7 @@ extension ReMindApp {
             """
             assert(get('quickTitle').textContent==='Monday recap','English status click')
             assert(get('quickPeriod')?.textContent.includes('last week'),'Monday range')
+            assert(get('quickRead').classList.contains('checked') && get('quickReadText').textContent==='Read','receipt in English')
             push('closeQuick')
             assert(window.beforeQuick===JSON.stringify(stateCopy()),'replay position')
             return 'English menus and Monday recap, dark window'

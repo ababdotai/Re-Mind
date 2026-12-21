@@ -181,7 +181,7 @@ function changePage(target, reset = true) {
       changePage('log')
       $('noteEditor').focus()
     }
-    $('inspectSource').onclick = showSettings
+    $('inspectSource').onclick = showDataSettings
     return
   }
   if (target === 'time') initTime()
@@ -347,117 +347,141 @@ function openNote(uid) {
     if (getStory(keyFor(row))) selectTrace(keyFor(row))
   }
 }
-function showSettings() {
+function showDataSettings() {
+  showSettings('data')
+}
+function showSettings(initial = 'reminder') {
   if (!payload) return
-  const n = wholeHistory.length,
-    flag = T.skipExtras ? '' : 'checked'
+  const n = wholeHistory.length
+  const imported = wholeHistory.filter((o) => !o.live).length
+  const warning = warningText(payload.warning)
+  const period = (n ? day(first) + ' – ' : '') + day(clockNow)
+  const options = [15, 30, 60]
+    .map(
+      (k) =>
+        '<option value="' +
+        k +
+        '" ' +
+        (k === gap ? 'selected' : '') +
+        '>' +
+        k +
+        ' ' +
+        ui('分钟', 'min') +
+        '</option>',
+    )
+    .join('')
+  const sourceAction = native
+    ? '<button id="refreshSource" class="plain">' +
+      ic('refresh') +
+      ' ' +
+      ui('刷新记录', 'Refresh') +
+      '</button>'
+    : ''
+  const local = native ? ui('本机只读', 'Read-only on this Mac') : ui('离线快照', 'Offline snapshot')
+  const mask = native
+    ? '<label>' +
+      ui('在菜单栏和提醒浮层隐藏内容', 'Hide details in the menu bar and reminder popover') +
+      '<input id="maskToggle" type="checkbox" role="switch" ' +
+      (prefs.mask ? 'checked' : '') +
+      '></label>'
+    : ''
+  const excluded = payload.unmatched
+    ? ui(
+        ' · ' + payload.unmatched + ' 条未匹配，已排除',
+        ' · ' + payload.unmatched + ' unmatched entries excluded',
+      )
+    : ''
   show(
-    ui('设置与数据来源', 'Settings and sources'),
-    reminderControls() +
+    ui('设置', 'Settings'),
+    '<div id="reminderPanel" role="tabpanel" aria-labelledby="reminderTab">' +
+      reminderControls() +
+      '</div>' +
+      '<div id="dataPanel" role="tabpanel" aria-labelledby="dataTab" hidden>' +
+      '<div class="sourceHeading"><strong>Codex</strong><span>' +
+      local +
+      '</span>' +
+      sourceAction +
+      '</div>' +
+      (warning ? '<p class="sourceWarning" role="status">' + esc(warning) + '</p>' : '') +
+      '<p class="sourceStats">' +
+      quantity(count(wholeHistory, 'id'), '个会话') +
+      ' · ' +
+      quantity(n, '条记录') +
+      '<span>' +
+      period +
+      ' · ' +
+      hm(clockNow) +
+      ui(' 上海时间', ' Shanghai time') +
+      '</span></p>' +
+      '<p class="sourceMeta">' +
+      ui(
+        '沿用历史归类 ' + imported + ' 条 · 本机归类 ' + (n - imported) + ' 条',
+        'Prior labels ' + imported + ' · Grouped locally ' + (n - imported),
+      ) +
+      excluded +
+      '</p>' +
       '<h3>' +
-      ui('显示与隐私', 'Display and privacy') +
+      ui('回顾偏好', 'Recap preferences') +
       '</h3>' +
       '<div class="opts"><label>' +
       ui('显示轮内补充', 'Include follow-ups within a turn') +
       '<input type="checkbox" role="switch" id="extraToggle" ' +
-      flag +
+      (T.skipExtras ? '' : 'checked') +
       '></label>' +
       '<label>' +
-      ui('连续记录的最长间隔', 'Maximum gap between entries') +
+      ui('连续讨论的最长间隔', 'Maximum gap between entries') +
       '<select id="maxGap">' +
-      [15, 30, 60]
-        .map(
-          (k) =>
-            '<option value="' +
-            k +
-            '" ' +
-            (k === gap ? 'selected' : '') +
-            '>' +
-            k +
-            ' ' +
-            ui('分钟', 'min') +
-            '</option>',
-        )
-        .join('') +
+      options +
       '</select></label>' +
-      (native
-        ? '<label>' +
-          ui('菜单栏隐藏提问和手记内容', 'Hide prompts and notes in the menu bar') +
-          '<input id="maskToggle" type="checkbox" role="switch" ' +
-          (prefs.mask ? 'checked' : '') +
-          '></label>'
-        : '') +
+      mask +
       '</div>' +
-      '<div class="aboutMind"><b>Re:Mind -- Proactively Helping Recap Your Mind Across Agents</b><p>' +
-      ui(
-        '离开一阵再回来，先找回你和 AI 正在推进的事。当前接入本机 Codex。',
-        'Pick up where you left off with AI. Re:Mind currently reads local Codex conversations.',
-      ) +
-      '</p></div>' +
+      '<div class="dataActions"><button id="manageAll" class="plain">' +
+      ui('管理已收起的问题', 'Manage hidden questions') +
+      ic('right') +
+      '</button>' +
+      '<button class="plain" id="howRead">' +
+      ui('读图说明', 'How to read the map') +
+      ic('right') +
+      '</button></div>' +
       '<h3>' +
-      ui('话题和任务如何整理', 'How topics and tasks are grouped') +
-      '</h3><p>' +
-      (payload.catalog?.tasks?.length
-        ? ui(
-            '部分历史任务和进展根据原对话整理。',
-            'Some earlier tasks and outcomes were summarized from the original conversations. ',
-          )
-        : '') +
-      ui(
-        '新记录按会话、话题和意图就地归并，轮内补充跟随该轮提问。重点排序优先考虑置顶、活跃天数、任务数及近期输入。任务划分和回顾建议可能有误，可展开核对原始输入和回复。',
-        'Re:Mind groups new entries by chat, topic and intent on your Mac. Follow-ups belong to the original turn. Priority considers pins, active days, task count and recent prompts. Check the original prompts and replies if a grouping or suggestion seems off.',
-      ) +
-      '</p>' +
-      '<div class="row split"><h3>' +
-      ui('当前数据', 'Local data') +
+      ui('数据与隐私', 'Data and privacy') +
       '</h3>' +
-      (native
-        ? '<button id="refreshSource" class="plain">' +
-          ic('refresh') +
-          ' ' +
-          ui('刷新记录', 'Refresh entries') +
-          '</button>'
-        : '') +
-      '</div><p>' +
-      esc(warningText(payload.warning)) +
-      ' ' +
-      quantity(n, '条') +
-      ' · ' +
-      quantity(count(wholeHistory, 'id'), '个会话') +
-      ' · ' +
-      (n ? day(first) + ui(' 至 ', ' to ') : '') +
-      day(clockNow) +
-      ' ' +
-      hm(clockNow) +
-      ui('（上海）', ' (Shanghai time)') +
-      '</p><p>' +
+      '<p>' +
       ui(
-        `已匹配历史归类 ${wholeHistory.filter((o) => !o.live).length} 条，按本地规则归类 ${wholeHistory.filter((o) => o.live).length} 条。`,
-        `Matched to prior labels: ${wholeHistory.filter((o) => !o.live).length}. Grouped locally: ${wholeHistory.filter((o) => o.live).length}. `,
-      ) +
-      (payload.unmatched
-        ? ui(
-            `另有 ${payload.unmatched} 条旧记录缺少可核对的对应输入，未计入统计。`,
-            `Excluded older entries without a matching prompt: ${payload.unmatched}. `,
-          )
-        : '') +
-      ui(
-        '较早部分按标题粗分。只统计能匹配到 Codex 用户消息的记录，过滤可识别的子任务、后台消息及分支继承内容。轮内补充包含你在确认框里的回答。查看回顾或原回复时，会按会话与时间读取对应轮次的最终回复摘录。摘录仅在内存中使用。原始提问通常会被截短，标签可以校正。可能存在漏记和误归类。',
-        'Older entries may be grouped by title. Only matching Codex user messages count. Recognizable subtasks, background events and inherited messages from forks are excluded. Follow-ups include answers to confirmation prompts. Recaps can load final reply excerpts by chat and time. These excerpts stay in memory. Prompts may be shortened and some entries missed or mislabeled. You can correct labels.',
+        '在本机按会话、话题和意图整理提问。自动归类可能有误，可在时间地图里校正。原回复摘录仅在内存中使用。',
+        'Prompts are grouped on your Mac by chat, topic and intent. Correct grouping mistakes on the time map. Reply excerpts stay in memory.',
       ) +
       '</p>' +
       '<p>' +
       ui(
-        '数据只在本机处理。应用仅保存导入的摘要、校正、偏好和旁注。不会写入 Codex 的数据文件。点击原会话会交给 Codex 打开。',
-        'Re:Mind stores imported summaries, corrections, preferences and notes on your Mac. It never writes to Codex files. Opening a conversation takes you back to Codex.',
+        '手记、偏好和校正保存在本机。Re:Mind 不修改 Codex 记录，也不会代发消息。',
+        'Notes, preferences and corrections stay on this Mac. Re:Mind never changes Codex history or sends messages for you.',
       ) +
       '</p>' +
-      '<div class="row"><button id="manageAll" class="plain">' +
-      ui('管理已收起的问题', 'Manage hidden questions') +
-      '</button><button class="plain" id="howRead">' +
-      ui('读图说明', 'How to read the map') +
-      '</button></div>',
+      '<div class="aboutMind">Re:Mind -- Proactively Helping Recap Your Mind Across Agents</div></div>',
   )
+  const tabs = $('settingsTabs')
+  tabs.hidden = false
+  function select(panel, focus = false) {
+    for (const name of ['reminder', 'data']) {
+      const active = panel === name
+      const tab = $(name + 'Tab')
+      tab.setAttribute('aria-selected', String(active))
+      tab.tabIndex = active ? 0 : -1
+      $(name + 'Panel').hidden = !active
+    }
+    $('modal').scrollTop = 0
+    if (focus) $(panel + 'Tab').focus({ preventScroll: true })
+  }
+  select(initial === 'data' ? 'data' : 'reminder')
+  $('reminderTab').onclick = () => select('reminder')
+  $('dataTab').onclick = () => select('data')
+  tabs.onkeydown = (e) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    const data = e.key === 'End' || (e.key !== 'Home' && e.target === $('reminderTab'))
+    select(data ? 'data' : 'reminder', true)
+  }
   if ($('refreshSource'))
     $('refreshSource').onclick = () => {
       $('modal').close()
@@ -532,7 +556,7 @@ function readGuide() {
       ui('修改统计口径', 'Adjust counting rules') +
       '</button>',
   )
-  $('configure').onclick = showSettings
+  $('configure').onclick = showDataSettings
 }
 function pickWindow() {
   const days = grouped(T.rows, (r) => day(r.t)).reverse()
@@ -696,7 +720,8 @@ window.ReMind = {
   explore: fromMenu(() => navigate('time')),
   instant: instantRecap,
   deliverInstant,
-  reminders: fromMenu(reminderSettings),
+  reminders: fromMenu(openOutlook),
+  outlook: deliverOutlook,
   recap: fromMenu((kind) => {
     if (!kind) {
       D.range = 'auto'
@@ -708,6 +733,7 @@ window.ReMind = {
   }),
   reply: showReply,
   mayRefresh: () =>
+    $('reminderPopover').hidden &&
     !$('modal').open &&
     !T.timer &&
     !$('quick').open &&
@@ -728,7 +754,10 @@ window.ReMind = {
   notice: (message) => notifyLocal(warningText(message)),
   refresh: () => send('refresh'),
   search: fromMenu(searchTasks),
-  pause: stopMoving,
+  pause: () => {
+    closeOutlook()
+    stopMoving()
+  },
 }
 if (native) {
   if (window.reMindAppearance) {

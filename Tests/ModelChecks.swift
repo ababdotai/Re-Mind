@@ -199,6 +199,72 @@ import SQLite3
     expect(
       check(monday, [overnight], ["monday": false, "longTask": true])?.kind == .longTask,
       "independent overnight signal")
+    // The bell must never suggest a return that the live policy would reject.
+    func forecast(
+      _ time: Int, _ rows: [Event], _ kinds: Set<ReturnKind> = ReturnKind.defaults,
+      presence: Int = 0, prior: Int = 0, paused: Bool = false
+    ) -> ReturnPolicy.Outlook? {
+      var options = ReminderOptions([:])
+      options.enabled = kinds
+      let prefs: [String: Any] = ["reminders": options.choices, "quiet": paused]
+      let outlook = ReturnPolicy(now: time, events: rows, preferences: prefs)
+        .outlook(lastPresence: presence, lastReminder: prior)
+      if let outlook {
+        let actual = ReturnPolicy(now: outlook.earliest, events: rows, preferences: prefs)
+          .decide(lastPresence: presence, lastReminder: prior)
+        expect(
+          outlook.earliest >= time && outlook.earliest - presence >= 45
+            && actual?.kind == outlook.kind, "outlook agrees with return policy: \(outlook.kind)")
+      }
+      return outlook
+    }
+    let week = forecast(monday, [overnight], presence: monday)
+    expect(
+      week?.kind == .monday && week?.earliest == monday + 45 && week?.topic == "A",
+      "next return before first Monday prompt")
+    let noon = monday + 3 * 3600
+    let lunch = forecast(noon, [event(-10200)], presence: noon - 300)
+    expect(lunch?.kind == .afternoon && lunch?.earliest == noon + 2400, "lunch break at 12:40")
+    let afterLunch = forecast(noon + 10800, [event(60)], prior: noon + 9000)
+    expect(
+      afterLunch?.kind == .resumed && afterLunch?.earliest == noon + 14400,
+      "cooldown runs through the end of the lunch window")
+    let next = forecast(evening + 10800, [event(60)])
+    expect(
+      next?.kind == .morning && next?.earliest == monday + 21 * 3600,
+      "nothing before tomorrow at 06:00")
+    let mondayOnly = forecast(monday, [event(0)], [.monday])
+    expect(mondayOnly?.earliest == monday + 7 * 86400 - 10800, "next Monday after first prompt")
+    let noLastWeek = forecast(monday, [event(8 * 86400)], [.monday])
+    expect(
+      noLastWeek?.topic == nil && noLastWeek?.noLastWeek == true,
+      "do not name an older topic as last week's work")
+    expect(forecast(monday, [event(0)], [.evening])?.earliest == evening, "evening with activity")
+    expect(forecast(monday, [overnight], [.evening]) == nil, "no empty evening predicted")
+    expect(forecast(monday, [overnight], paused: true) == nil, "no forecast during pause")
+    expect(forecast(monday, [overnight], []) == nil, "no forecast with all disabled")
+    expect(forecast(monday, []) == nil, "no estimate before first activity")
+    expect(
+      forecast(monday, [long, event(15, topic: "B")], [.longTask])?.topic == "A",
+      "use matched long task rather than latest activity")
+    expect(
+      forecast(monday, [older, newPrompt], [.reopened])?.kind == .reopened,
+      "return to a chat")
+    expect(
+      forecast(monday, [older, another], [.related])?.kind == .related,
+      "return to a topic in a new chat")
+    expect(forecast(monday, focused, [.longTask])?.earliest == long.t + 1201, "after focus expires")
+    expect(
+      forecast(monday, switching, [.longTask])?.earliest == long.t + 1201,
+      "after rapid switches expire")
+    expect(forecast(monday + 5400, [long], [.longTask]) == nil, "no stale signals")
+    expect(forecast(monday, [short], [.longTask]) == nil, "no invented long task")
+    expect(
+      ReturnPolicy(
+        now: monday, events: [older, newPrompt],
+        preferences: ["reminders": back, "muted": [[hidden, ["until": 0]] as [Any]]]
+      )
+      .outlook(lastPresence: 0, lastReminder: 0) == nil, "do not expose hidden topics")
     expect(Labels.question("<environment_context>") == nil, "skip context")
     expect(Labels.question("<send_user_message_question_reply>") == nil, "skip control response")
     expect(

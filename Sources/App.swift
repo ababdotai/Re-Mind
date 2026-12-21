@@ -304,12 +304,12 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     }
     menu.addItem(.separator())
     _ = item(ui("打开时间地图", "Open Time Map"), #selector(openAtlas))
-    _ = item(ui("选择提醒时机…", "Choose Reminder Times…"), #selector(showReminders))
+    _ = item(ui("提醒概览…", "Reminder Overview…"), #selector(showReminders))
     _ = item(ui("刷新本地记录", "Refresh Local Entries"), #selector(manualRefresh))
     _ = item(
       quiet ? ui("开启菜单栏提示", "Enable Reminders") : ui("暂停菜单栏提示", "Pause Reminders"),
       #selector(toggleQuiet))
-    _ = item(ui("设置与数据来源…", "Settings and Sources…"), #selector(settings))
+    _ = item(ui("设置…", "Settings…"), #selector(settings))
     menu.addItem(.separator())
     _ = item(ui("退出 Re:Mind", "Quit Re:Mind"), #selector(quit))
   }
@@ -328,7 +328,8 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
     web.evaluateJavaScript("window.ReMind.reminders()")
   }
   @objc func openInstant() {
-    let reason = pending?.request ?? [:]
+    var reason = pending?.request ?? [:]
+    if pending != nil { reason["issuedAt"] = String(lastPrompt) }
     openingInstant = true
     openJournal()
     openingInstant = false
@@ -422,7 +423,7 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
   }
   @objc func woke() { checkReturn() }
   func checkReturn() {
-    guard pageReady, now - lastPresence >= 45 else { return }
+    guard pageReady, now - lastPresence >= ReturnPolicy.returnDebounce else { return }
     let prior = lastPresence
     lastPresence = now
     refresh(silent: true) { [weak self] in
@@ -441,6 +442,37 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       }
     }
   }
+  // Opening the bell is a read-only estimate. Don't consume a reminder,
+  // advance the last-return time, publish a new page or disturb a draft.
+  func readOutlook(_ ticket: Int) {
+    let cutoff = now
+    let cached = snapshot.flatMap { $0.now == cutoff && $0.warning == nil ? $0.entries : nil }
+    let prior = lastPresence
+    let reminder = lastPrompt
+    let preferences = store.preferences
+    queue.async { [weak self] in
+      guard let self else { return }
+      var result: [String: Any] = ["ticket": ticket, "now": cutoff]
+      do {
+        let entries = try cached ?? self.reader.read(now: cutoff).entries
+        let policy = ReturnPolicy(now: cutoff, events: entries, preferences: preferences)
+        if let plan = policy.outlook(lastPresence: prior, lastReminder: reminder) {
+          result["reason"] = plan.kind.key
+          result["earliest"] = plan.earliest
+          if plan.noLastWeek { result["noLastWeek"] = true }
+          if preferences["mask"] as? Bool != true { result["topic"] = plan.topic }
+        } else {
+          result["empty"] = entries.isEmpty
+        }
+      } catch {
+        result["unavailable"] = true
+      }
+      DispatchQueue.main.async { [weak self, result] in
+        self?.script("window.ReMind.outlook(value)", value: result)
+      }
+    }
+  }
+
   // A quick read runs on the same serial, read-only connection path.
   // It does not force a redraw of a calendar, map or unsent draft.
   func readInstant(_ ticket: Int, preview: ReturnKind?) {
@@ -573,6 +605,8 @@ final class ReMindApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScri
       pageReady = true
       refresh()
     case "refresh": refresh(audit: true)
+    case "outlook":
+      if let ticket = obj["ticket"] as? Int { readOutlook(ticket) }
     case "instant":
       if let ticket = obj["ticket"] as? Int {
         readInstant(

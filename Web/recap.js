@@ -42,6 +42,7 @@ function showReply(result) {
   const host = document.querySelector('[data-reply="' + result.ticket + '"]')
   if (!host) return
   delete host.dataset.reply
+  if (host.parentElement.id === 'quickReply') recapRead.reply(result.status, result.time)
   if (host.classList.contains('entrySummary')) {
     if (result.status === 'answered' && result.text) {
       host.textContent = host.dataset.prefix + ui('原回复 ·', 'Reply ·') + ' ' + result.text

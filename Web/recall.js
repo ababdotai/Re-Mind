@@ -106,6 +106,7 @@ function setupRecall() {
   }
   $('recapNow').onclick = () => instantRecap()
   $('closeQuick').onclick = () => closeInstant()
+  $('quickRead').onclick = recapRead.confirm
   $('quick').addEventListener('cancel', (e) => {
     e.preventDefault()
     closeInstant()
@@ -132,258 +133,19 @@ function mapGuide() {
       '</p>',
   )
 }
-// Stable IDs also identify menu bar actions. New moments are opt-in.
-const dailyMoments = [
-  {
-    key: 'monday',
-    title: ['周一开工', 'Monday morning'],
-    description: ['首次提问前，回看上周进展和搁下的问题', 'Before your first prompt, revisit last week.'],
-    heading: ['周一开工', 'Monday recap'],
-  },
-  {
-    key: 'morning',
-    title: ['其他早晨', 'Other mornings'],
-    description: ['首次提问前，回到最近有记录的那一天', 'Start with the last day you used Codex.'],
-    heading: ['晨间回顾', 'Morning recap'],
-  },
-  {
-    key: 'afternoon',
-    title: ['午休回来', 'After lunch'],
-    description: [
-      '12–16 点，离开至少 45 分钟后接着上次的讨论',
-      'Noon–4 pm, after a break of at least 45 min.',
-    ],
-    heading: ['午后回来', 'Afternoon recap'],
-  },
-  {
-    key: 'resumed',
-    title: ['离开一阵后', 'After a break'],
-    description: ['其他时段离开至少 45 分钟，看看上次停在哪', 'Resume after 45 min away at other times.'],
-    heading: ['回到上次的问题', 'Welcome back'],
-  },
-  {
-    key: 'evening',
-    title: ['晚间收尾', 'Evening wrap-up'],
-    description: ['20–23 点，回看今天，给明天留句话', '8–11 pm, review today and write a note.'],
-    heading: ['晚间收尾', 'Evening wrap-up'],
-    optIn: true,
-  },
-]
-const topicMoments = [
-  {
-    key: 'reopened',
-    title: ['重开旧话题', 'Returning to a chat'],
-    description: ['隔了至少 3 天再提问，找回同一会话的上次进展', 'Pick up a chat after 3 or more days away.'],
-    heading: ['重开旧话题', 'Back to a chat'],
-    optIn: true,
-  },
-  {
-    key: 'related',
-    title: ['旧探索有新线索', 'Related question'],
-    description: ['话题沉寂至少 3 天后，在另一会话再次出现', 'A topic returns in another chat after 3 days.'],
-    heading: ['旧探索有新线索', 'Related question'],
-    optIn: true,
-  },
-  {
-    key: 'longTask',
-    title: ['长任务有回复', 'Long task reply'],
-    description: ['耗时至少 10 分钟的任务收到最终回复', 'A final reply arrives after 10 min or more.'],
-    heading: ['长任务有回复', 'Long task reply'],
-    optIn: true,
-  },
-]
-const moments = [...dailyMoments, ...topicMoments]
-const isTopicMoment = (kind) => topicMoments.some(({ key }) => key === kind)
-const quietRules = [
-  {
-    key: 'focus',
-    title: ['正在专注', 'Deep focus'],
-    description: ['20 分钟内连续围绕同一话题提问至少 3 次', '3 or more prompts on one topic in 20 min.'],
-  },
-  {
-    key: 'switching',
-    title: ['频繁切换', 'Rapid switching'],
-    description: ['20 分钟内切换话题至少 3 次', '3 or more topic switches in 20 min.'],
-  },
-]
-function reminderOptions(saved) {
-  return Object.fromEntries(
-    [...moments, ...quietRules].map(({ key, optIn }) => {
-      const choice = saved.reminders?.[key]
-      const previous = Array.isArray(saved.disabledMoments) && saved.disabledMoments.includes(key)
-      return [key, typeof choice === 'boolean' ? choice : !optIn && !previous]
-    }),
-  )
-}
-// Older app builds sent the Chinese title instead of the key.
-function reminderKey(value) {
-  return moments.find(({ key, heading }) => value === key || value === heading[0])?.key || ''
-}
-function reminderTitle(key) {
-  const moment = moments.find((m) => m.key === key)
-  return moment ? ui(...moment.heading) : ui('此刻回顾', 'Quick recap')
-}
-function selectedMoments() {
-  return moments.filter(({ key }) => prefs.reminders[key]).length
-}
-function syncReminderLabel() {
-  const count = selectedMoments()
-  const disabled = !count || !!prefs.quiet
-  const button = $('moment')
-  button.innerHTML =
-    ic(disabled ? 'bellOff' : 'bell') +
-    '<span>' +
-    (disabled ? ui('提醒已暂停', 'Paused') : ui('主动提醒', 'Reminders')) +
-    '</span>'
-  button.setAttribute(
-    'aria-label',
-    disabled
-      ? ui('主动提醒已暂停，查看时机', 'Reminders paused. Manage reminders')
-      : ui('主动提醒和回顾时机', 'Manage reminders and timing'),
-  )
-  button.title = disabled
-    ? ui('提醒已暂停，点此选择时机', 'Reminders paused. Click to choose when')
-    : ui('主动提醒已开启，点此选择回顾时机', 'Reminders on. Click to choose when')
-  if (!$('momentToggle')) return
-  $('momentToggle').checked = !disabled
-  $('momentState').textContent = !count
-    ? ui(
-        '单独打开任一时机，或用总开关恢复四项常用提醒。',
-        'Choose a moment below or enable the four defaults here.',
-      )
-    : disabled
-      ? ui(
-          '已暂停，保留所选时机。仍可随时点「立即回顾」。',
-          'Paused. Your choices are saved. Recap now is still available.',
-        )
-      : ui('切回 Codex 或唤醒 Mac 时检查', 'Checked when you return to Codex or wake your Mac')
-  $('momentCount').textContent = ui('已选 ', '') + count + ' / ' + moments.length + ui('', ' selected')
-  for (const b of $('detail').querySelectorAll('[data-moment-toggle], [data-quiet-rule]')) {
-    b.checked = prefs.reminders[b.dataset.momentToggle || b.dataset.quietRule]
-  }
-}
-function setQuiet(value) {
-  prefs.quiet = !!value
-  if (!value && !selectedMoments()) {
-    for (const { key, optIn } of moments) prefs.reminders[key] = !optIn
-  }
-  syncReminderLabel()
-}
-function reminderControls() {
-  function row(moment) {
-    const { key, title, description } = moment
-    const index = moments.indexOf(moment)
-    const name = ui(...title)
-    const preview =
-      index !== -1
-        ? '<button class="previewMoment" data-moment="' +
-          index +
-          '" aria-label="' +
-          ui('预览', 'Preview ') +
-          name +
-          '">' +
-          ui('预览', 'Preview') +
-          ic('right') +
-          '</button>'
-        : ''
-    return (
-      '<div class="momentRow"><label for="rule-' +
-      key +
-      '"><strong>' +
-      name +
-      '</strong><span id="help-' +
-      key +
-      '">' +
-      ui(...description) +
-      '</span></label>' +
-      preview +
-      '<input type="checkbox" role="switch" id="rule-' +
-      key +
-      '" aria-label="' +
-      (preview
-        ? ui(name + '提醒', name + ' reminder')
-        : ui(name + '时暂不提醒', 'Stay quiet during ' + name.toLowerCase())) +
-      '" aria-describedby="help-' +
-      key +
-      '" ' +
-      (preview ? 'data-moment-toggle' : 'data-quiet-rule') +
-      '="' +
-      key +
-      '"></div>'
-    )
-  }
-  function group(heading, rows) {
-    return (
-      '<fieldset class="momentList"><legend>' + heading + '</legend>' + rows.map(row).join('') + '</fieldset>'
-    )
-  }
-  return (
-    '<section class="reminderControls">' +
-    (!native
-      ? '<p class="note">' +
-        ui(
-          '离线预览。这里的选择仅供试用，不会发送提醒或同步到 Mac 应用。',
-          'Offline preview. Choices here won’t send reminders or sync to the Mac app.',
-        ) +
-        '</p>'
-      : '') +
-    '<label class="momentSwitch"><span>' +
-    ui('菜单栏主动提醒', 'Menu bar reminders') +
-    '<small id="momentState" role="status"></small></span><span id="momentCount"></span><input id="momentToggle" aria-label="' +
-    ui('菜单栏主动提醒', 'Menu bar reminders') +
-    '" type="checkbox" role="switch"></label>' +
-    group(ui('日常回顾', 'Daily recaps'), dailyMoments) +
-    group(
-      ui('话题与任务', 'Topics and tasks') +
-        '<small>' +
-        ui('仅提示近 90 分钟内的新动态', 'New activity in the past 90 min') +
-        '</small>',
-      topicMoments,
-    ) +
-    group(ui('这些时候不打扰', 'Stay quiet during'), quietRules) +
-    '<p class="note momentHelp">' +
-    ui(
-      '上海时间 23 点至次日 6 点静默。提醒至少间隔 90 分钟，仅在应用运行时显示。',
-      'Quiet 11 pm–6 am (Shanghai). At least 90 min between reminders. Keep Re:Mind running.',
-    ) +
-    '</p></section>'
-  )
-}
-function bindReminderControls() {
-  syncReminderLabel()
-  $('momentToggle').onchange = (e) => {
-    setQuiet(!e.target.checked)
-    savePreferences()
-  }
-  for (const b of $('detail').querySelectorAll('[data-moment-toggle], [data-quiet-rule]')) {
-    b.onchange = () => {
-      prefs.reminders[b.dataset.momentToggle || b.dataset.quietRule] = b.checked
-      syncReminderLabel()
-      savePreferences()
-    }
-  }
-  // The time map also uses data-moment. Do not replace its click handlers.
-  for (const b of $('detail').querySelectorAll('.previewMoment')) {
-    b.onclick = () => instantRecap(moments[+b.dataset.moment].key)
-  }
-}
-function reminderSettings() {
-  if (!payload) return
-  show(ui('主动提醒', 'Reminders'), reminderControls())
-  bindReminderControls()
-}
-
 // A one-click recap is an overlay. Its data read does not replace the visible
 // graph, selection, scroll position or unsent draft underneath.
 let quickTicket = 0,
   quickTimer = 0,
   quickReason = '',
   quickMatch = null
-function instantRecap(reason = '', match = null) {
+function instantRecap(reason = '', match = null, preview = false) {
   if (!payload) return
+  closeOutlook()
   stopMoving()
   quickReason = reminderKey(reason)
   quickMatch = match
+  recapRead.reset(preview)
   const ticket = ++quickTicket
   const dialog = $('quick')
   if (!dialog.open) dialog.showModal()
@@ -394,7 +156,7 @@ function instantRecap(reason = '', match = null) {
     ui('正在找上次的进展和可以继续的问题。', 'Finding your latest progress and a question to revisit.') +
     '</p>'
   dialog.setAttribute('aria-busy', 'true')
-  dialog.scrollTop = 0
+  $('quickBody').scrollTop = 0
   $('closeQuick').focus({ preventScroll: true })
   clearTimeout(quickTimer)
   if (!native) {
@@ -412,13 +174,13 @@ function instantRecap(reason = '', match = null) {
       }),
     6000,
   )
-  const preview = !match && isTopicMoment(quickReason) ? quickReason : ''
-  send('instant', { ticket, preview })
+  send('instant', { ticket, preview: !match && isTopicMoment(quickReason) ? quickReason : '' })
 }
 // A native menu command must bring its destination to the front, without
 // replacing an unsent draft under the quick sheet.
 function fromMenu(action) {
   return (...args) => {
+    closeOutlook()
     if ($('quick').open) closeInstant()
     if ($('modal').open && $('copyText')) {
       $('copyText').focus()
@@ -436,6 +198,7 @@ function closeInstant() {
   ++quickTicket
   clearTimeout(quickTimer)
   quickMatch = null
+  recapRead.reset()
   $('quick').close()
   $('quickBody').replaceChildren()
 }
@@ -459,7 +222,12 @@ function deliverInstant(result) {
     send('instantDisplayed', { time: clockNow })
   }
   $('quick').setAttribute('aria-busy', 'false')
-  renderInstant(quickReason, warningText(result.warning || payload.warning), quickMatch || result.match)
+  const records = renderInstant(
+    quickReason,
+    warningText(result.warning || payload.warning),
+    quickMatch || result.match,
+  )
+  if (records) recapRead.show([day(clockNow), quickReason, quickMatch?.issuedAt, ...records])
   if (quickReason === 'evening' && !($('modal').open && $('copyText'))) offerEveningNote()
 }
 // A preview can use an older example. A live reminder always carries its
@@ -527,6 +295,7 @@ function renderMatch(kind, match, active, alert, draftOpen) {
       closeInstant()
       resume(lead, getStory(keyFor(lead), clockNow))
     }
+  return [lead.uid, latest.uid, latest.completedAt]
 }
 function offerEveningNote() {
   const action = document.createElement('button')
@@ -582,7 +351,7 @@ function renderInstant(reason, warning, match) {
       $('quickInspect').onclick = () => {
         closeInstant()
         if (wholeHistory.length) showIndex()
-        else showSettings()
+        else showDataSettings()
       }
     return
   }
@@ -676,15 +445,13 @@ function renderInstant(reason, warning, match) {
         '</section>'
       : '')
   if (reason && !draftOpen) {
-    const period = document.createElement('button')
-    period.id = 'quickPeriod'
-    period.className = 'plain'
+    const period = $('quickPeriod')
+    period.hidden = false
     period.innerHTML = esc(ui('查看' + bounds.label, 'View ' + bounds.label.toLowerCase())) + ic('arrow')
     period.onclick = () => {
       closeInstant()
       recap(reason)
     }
-    box.append(period)
   }
   if ($('quickReply')) {
     if (native) {
@@ -704,4 +471,12 @@ function renderInstant(reason, warning, match) {
       closeInstant()
       resume(q, story)
     }
+  return [
+    r.uid,
+    r.completedAt,
+    last.outcome ? last.annotation.availableAt : null,
+    q?.uid,
+    memo && dateNum(memo.at) <= cut ? memo.at : null,
+    ...recent.map((task) => task.last.uid),
+  ]
 }

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="time.css" />
     <link rel="stylesheet" href="journal.css" />
     <link rel="stylesheet" href="recall.css" />
+    <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
     <header class="mast">
@@ -45,10 +46,13 @@
           </button>
           <button
             id="moment"
+            aria-haspopup="dialog"
+            aria-controls="reminderPopover"
+            aria-expanded="false"
             aria-label="主动提醒"
             data-en-label="Reminders"
-            title="主动提醒与回顾时机"
-            data-en-title="Reminders and timing"
+            title="查看下次可能的回顾"
+            data-en-title="See the next possible recap"
           >
             <i data-ic="bell"></i><span data-en="Reminders">主动提醒</span>
           </button>
@@ -67,10 +71,10 @@
           <button
             class="square"
             id="settings"
-            aria-label="设置与数据来源"
-            data-en-label="Settings and sources"
-            title="设置与数据来源"
-            data-en-title="Settings and sources"
+            aria-label="设置"
+            data-en-label="Settings"
+            title="设置"
+            data-en-title="Settings"
           >
             <i data-ic="settings"></i>
           </button>
@@ -295,6 +299,24 @@
         <div id="observations"></div>
       </div>
     </main>
+    <section id="reminderPopover" role="dialog" aria-labelledby="outlookHeading" tabindex="-1" hidden>
+      <div class="outlookHeader">
+        <span id="outlookHeading"></span>
+        <span id="outlookState"></span>
+      </div>
+      <div id="outlookBody" role="status" aria-live="polite" aria-atomic="true">
+        <div class="outlookWhen">
+          <h2 id="outlookWhen"></h2>
+          <span id="outlookTime"></span>
+        </div>
+        <p id="outlookSummary"></p>
+        <small id="outlookNote"></small>
+      </div>
+      <div class="outlookActions">
+        <button id="pauseReminders"></button>
+        <button id="manageReminders"></button>
+      </div>
+    </section>
     <div id="notice" role="status" hidden></div>
     <dialog id="quick" aria-labelledby="quickTitle">
       <div class="quickHead">
@@ -307,10 +329,41 @@
         </button>
       </div>
       <div id="quickBody"></div>
+      <footer id="quickFoot" hidden>
+        <button type="button" id="quickPeriod" class="plain" hidden></button>
+        <button type="button" id="quickRead">
+          <svg
+            viewBox="0 0 38 36"
+            width="36"
+            height="34"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path
+              class="readBox"
+              d="M6 9Q15 8.6 26.5 8.1Q28 8.1 28 10L28.7 28Q28.9 30.1 27 30Q17 29.5 6.4 30.5Q4.2 30.7 4.4 28.6L4.9 10Q5 8.4 7.5 8.5L13 8.3"
+            />
+            <path class="readTick" d="M9.2 18.3Q12.6 20.1 16.1 25.2C20 18.4 26.4 10.6 34.1 4.6" />
+          </svg>
+          <span id="quickReadText" role="status" aria-live="polite"></span>
+        </button>
+      </footer>
+      <canvas id="readConfetti" aria-hidden="true" hidden></canvas>
     </dialog>
     <dialog id="modal" aria-labelledby="dt">
       <div class="dhead row split">
         <h2 id="dt"></h2>
+        <div id="settingsTabs" role="tablist" aria-label="设置" data-en-label="Settings" hidden>
+          <button id="reminderTab" role="tab" aria-controls="reminderPanel" data-en="Reminders">
+            主动提醒
+          </button>
+          <button id="dataTab" role="tab" aria-controls="dataPanel" data-en="Recaps and data">
+            回顾与数据
+          </button>
+        </div>
         <button class="square" id="close" aria-label="关闭" data-en-label="Close">
           <i data-ic="close"></i>
         </button>
@@ -326,7 +379,9 @@
     <script src="log.js"></script>
     <script src="recap.js"></script>
     <script src="digest.js"></script>
+    <script src="acknowledge.js"></script>
     <script src="recall.js"></script>
+    <script src="reminders.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
